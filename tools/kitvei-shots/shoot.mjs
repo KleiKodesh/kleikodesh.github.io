@@ -24,9 +24,9 @@ const sets = opt('--sets', 'he-light,he-dark,en-light,en-dark').split(',')
 const only = opt('--only', '') ? opt('--only').split(',') : null
 const docx = opt('--docx', '')
 const pdfFile = opt('--pdf', '')  // a real scanned book (the workflow downloads it)
-// The CSS viewport of a wide desktop window; pictures come out 1.5x for sharp text.
-const VIEW = { width: 1280, height: 800 }
-const SCALE = 1.5
+// The CSS viewport of a laptop-size window (so the UI reads large); pictures come out 1920 x 1200.
+const VIEW = { width: 1024, height: 640 }
+const SCALE = 1.875
 
 fs.mkdirSync(out, { recursive: true })
 const logFile = path.join(out, 'log.txt')
@@ -79,6 +79,11 @@ async function scrub(p) {
 }
 
 // Pinia stores by id (the dev hook exposes only a few).
+const storeSet = (p, id, values) => p.evaluate(([id, values]) => {
+  const s = document.querySelector('#app').__vue_app__.config.globalProperties.$pinia._s.get(id)
+  if (!s) throw new Error(`no store ${id}`)
+  Object.assign(s, values)
+}, [id, values])
 const storeCall = (p, id, fn, ...args) => p.evaluate(([id, fn, args]) => {
   const pinia = document.querySelector('#app').__vue_app__.config.globalProperties.$pinia
   const s = pinia._s.get(id)
@@ -99,6 +104,7 @@ for (const set of sets) {
     localStorage.setItem('uiLanguage', lang)
     localStorage.setItem('kitvei-hakodesh.app.setupDone', 'true')
     localStorage.setItem('kitvei-hakodesh.app.termsAccepted', 'true')
+    localStorage.setItem('kitvei-hakodesh.app.navSidebar', 'true') // the side rail, as in the desktop app
     localStorage.setItem('kitvei-hakodesh.bookView.autoSelectTopLine', 'true') // the commentary follows the text
     localStorage.setItem('kitvei-hakodesh.app.theme', JSON.stringify({ themePreset: `default-${mode}`, readingBackground: 'default' }))
   }, [lang, mode])
@@ -360,7 +366,7 @@ for (const set of sets) {
       }
     }
     const dark = mode === 'dark', rtl = lang === 'he'
-    const spots = [{ x: 24, y: 70 }, { x: 420, y: 150 }, { x: 816, y: 100 }]
+    const spots = [{ x: 12, y: 16 }, { x: 292, y: 40 }, { x: 572, y: 24 }]
     const frames = pics.map((p, i) => {
       const s = spots[rtl ? spots.length - 1 - i : i]
       return `<div class="win" style="left:${s.x}px;top:${s.y}px;z-index:${i === 1 ? 3 : 1}">
@@ -428,10 +434,34 @@ for (const set of sets) {
   // Narrowing the results by category and book.
   await shot('search-filter', async () => {
     await page.keyboard.press('Escape').catch(() => {})
-    await page.mouse.click(VIEW.width / 2, VIEW.height - 60)
     await page.locator(`[title^="${L(lang, 'fullTextSearch', 'bar.filterResults')}"]`).first().click({ timeout: 10_000 })
     await sleep(2500)
   })
+
+  // The side rail's panel: a page beside the open book - the catalog, then a search.
+  const toBook = () => page.evaluate(() => {
+    const s = window.__khTest.tabStore
+    const t = s.tabs.find((x) => x.route === '/book-view')
+    if (t) s.switchTab(t.id)
+  })
+  await shot('rail-catalog', async () => {
+    await toBook()
+    await sleep(2000)
+    await storeSet(page, 'settings', { navSidePanelRoute: '/books', navSidePanelOpen: true })
+    await sleep(4000)
+  })
+  await shot('rail-search', async () => {
+    await toBook()
+    await storeSet(page, 'settings', { navSidePanelRoute: '/search', navSidePanelOpen: true })
+    await sleep(3000)
+    const input = page.locator('.nav-side-panel input:visible').first()
+    await input.click()
+    await input.fill('ויאמר אלהים')
+    await input.press('Enter')
+    await waitFor('panel results', () => page.evaluate(() => document.querySelectorAll('.nav-side-panel mark, .nav-side-panel .highlight, .nav-side-panel em').length > 3), 5 * 60_000, 2000)
+    await sleep(2000)
+  })
+  await storeSet(page, 'settings', { navSidePanelOpen: false }).catch(() => {})
 
   // Home last: by now it lists the books and files just opened.
   await shot('home', async () => {
