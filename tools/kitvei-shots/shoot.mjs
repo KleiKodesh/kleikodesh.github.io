@@ -232,7 +232,20 @@ for (const set of sets) {
     await viewPick(L(lang, 'components', 'pagedView.pagesView').split('\n')[0])
     await sleep(4000)
     await viewPick(L(lang, 'components', 'pagedView.spreadPairFirst'))
-    await sleep(6000)
+    await sleep(3000)
+    // both pages whole: the fit menu (toolbar or overflow) -> fit page
+    const fit = L(lang, 'pdfReader', 'menuFit')
+    const fitBtn = page.locator(`[title^="${fit}"]:not([inert])`).first()
+    if (await fitBtn.isVisible().catch(() => false)) await fitBtn.click()
+    else {
+      await page.locator('.overflow-btn:visible').first().click({ timeout: 10_000 })
+      await sleep(700)
+      const row = page.getByText(fit, { exact: true }).last()
+      await row.hover(); await sleep(400); await row.click().catch(() => {})
+    }
+    await sleep(900)
+    await page.getByText(L(lang, 'pdfReader', 'fitPage'), { exact: true }).last().click({ timeout: 8000 }).catch((e) => log(`  fit page: ${e.message}`))
+    await sleep(5000)
   })
 
   // Every toolbar option in the overflow menu: fonts, clean text, paper, page numbers, read aloud...
@@ -302,13 +315,21 @@ for (const set of sets) {
     await sleep(5000)
     await page.locator(`[title="${L(lang, 'fastDocView', 'toc')}"]:not([inert])`).first().click({ timeout: 5000 }).catch((e) => log(`  toc: ${e.message}`))
     await sleep(2000)
-    // past the cover page: the first text pages, with their footnotes
-    await page.locator('.fast-doc-view-main, .fast-doc-view-scroller').first().click({ position: { x: 400, y: 300 } }).catch(() => {})
-    for (let i = 0; i < 3; i++) { await page.keyboard.press('PageDown'); await sleep(700) }
-    await waitFor('docx page drawn', () => page.evaluate(() => {
-      const root = document.querySelector('.fast-doc-view-content') || document.body
-      return [...root.querySelectorAll('p, span')].filter((e) => e.textContent.trim().length > 20 && e.getBoundingClientRect().top > 60 && e.getBoundingClientRect().top < innerHeight).length > 5
-    }), 60_000, 1000).catch((e) => log(`  ${e.message}`))
+    // past the cover page, by the toolbar's page box: the first text pages, with their footnotes
+    const pageBox = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]:visible`).first()
+    await pageBox.fill('3').then(() => pageBox.press('Enter')).catch((e) => log(`  docx page box: ${e.message}`))
+    const drawn = () => page.evaluate(() => {
+      const root = document.querySelector('.fast-doc-view-pages')
+      if (!root) return true   // the continuous view draws as it scrolls
+      return [...root.querySelectorAll('p, span')].filter((e) => {
+        const r = e.getBoundingClientRect()
+        return e.textContent.trim().length > 15 && r.top > 0 && r.top < innerHeight
+      }).length > 5
+    })
+    await waitFor('docx page drawn', drawn, 30_000, 1000).catch(async (e) => {
+      log(`  ${e.message}: back to the cover`)
+      await pageBox.fill('1').then(() => pageBox.press('Enter')).catch(() => {})
+    })
     await sleep(4000)
   })
 
