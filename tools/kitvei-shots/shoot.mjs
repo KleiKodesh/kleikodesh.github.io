@@ -23,6 +23,7 @@ const out = path.resolve(opt('--out', 'shots'))
 const sets = opt('--sets', 'he-light,he-dark,en-light,en-dark').split(',')
 const only = opt('--only', '') ? opt('--only').split(',') : null
 const docx = opt('--docx', '')
+const pdfFile = opt('--pdf', '')  // a real scanned book (the workflow downloads it)
 // The CSS viewport of a wide desktop window; pictures come out 1.5x for sharp text.
 const VIEW = { width: 1280, height: 800 }
 const SCALE = 1.5
@@ -84,40 +85,6 @@ const storeCall = (p, id, fn, ...args) => p.evaluate(([id, fn, args]) => {
   if (!s) throw new Error(`no store ${id}`)
   return s[fn](...args)
 }, [id, fn, args])
-
-// A real-looking PDF book for the PDF viewer picture: the first chapters of the open book
-// (from the library, through the app's own service), typeset by Chromium. HebrewBooks will not
-// serve downloads to CI machines.
-let samplePdf = null
-async function makeSamplePdf(page) {
-  try {
-    const lines = await page.evaluate(async () => {
-      const s = window.__khTest.tabStore
-      const bookId = s.tabs.find((t) => t.id === s.activeTabId)?.bookId
-      const r = await window.__khTest.serviceCall('getLinesByIndexes', { bookId, lineIndexes: [...Array(140).keys()], versionId: 0 })
-      return (r.rows ?? r.Rows ?? []).map((x) => x.content ?? x.Content ?? '')
-    })
-    if (lines.length < 10) throw new Error(`only ${lines.length} lines`)
-    const html = `<!doctype html><html dir="rtl" lang="he"><head><meta charset="utf-8"><style>
-      @page { size: A4; margin: 22mm 18mm; }
-      body { font-family: 'David', 'Frank Ruehl CLM', 'Times New Roman', serif; font-size: 15pt; line-height: 1.55; text-align: justify; column-count: 2; column-gap: 9mm; column-rule: 0.5pt solid #999; }
-      h1, h2, h3 { column-span: all; text-align: center; font-weight: bold; margin: 0.3em 0; }
-      h1 { font-size: 34pt; } h2 { font-size: 20pt; } h3 { font-size: 16pt; }
-      p { margin: 0 0 0.2em; }
-    </style></head><body>${lines.map((l) => (/^\s*<h\d/.test(l) ? l : `<p>${l}</p>`)).join('\n')}</body></html>`
-    const pdfPage = await page.context().newPage()
-    await pdfPage.setContent(html, { waitUntil: 'load' })
-    const file = path.join(process.env.USERPROFILE || path.dirname(out), 'Documents', 'שיעורים', 'בראשית.pdf')
-    fs.mkdirSync(path.dirname(file), { recursive: true })
-    await pdfPage.pdf({ path: file, format: 'A4', printBackground: true })
-    await pdfPage.close()
-    log(`  sample PDF: ${lines.length} lines -> ${file}`)
-    return file
-  } catch (e) {
-    log(`  sample PDF failed: ${e.message}`)
-    return null
-  }
-}
 
 const browser = await chromium.launch()
 let made = 0
@@ -194,7 +161,6 @@ for (const set of sets) {
 
   await shot('book', async () => {
     await openBook('בראשית')
-    if (!samplePdf) samplePdf = await makeSamplePdf(page)
   })
 
   // The same book with the side commentary panel (Ctrl+Shift+J) and a verse picked.
@@ -226,6 +192,17 @@ for (const set of sets) {
   await page.locator(`[title="${L(lang, 'bookView', 'toolbar.toc')}"]`).first().click({ timeout: 5000 }).catch(() => {})
   await sleep(1000)
 
+  // Searching inside the book (Ctrl+F): every hit marked in the text.
+  await shot('book-search', async () => {
+    await page.locator(`[title="${L(lang, 'bookView', 'toolbar.search')}"]`).first().click({ timeout: 10_000 })
+    await sleep(800)
+    await page.keyboard.type('אור')
+    await page.keyboard.press('Enter')
+    await sleep(4000)
+  })
+  await page.keyboard.press('Escape').catch(() => {})
+  await sleep(800)
+
   // The book as printed pages, two side by side.
   const viewMenu = async () => {
     await page.locator(`[title^="${L(lang, 'components', 'pagedView.viewMenu')}:"]`).first().click({ timeout: 10_000 })
@@ -253,25 +230,41 @@ for (const set of sets) {
   await page.evaluate(() => window.__khTest.bookViewStore.toggleCommentaryPanel('side')).catch(() => {})
   await sleep(2000)
 
-  // A real book in the PDF viewer: the sample PDF typeset from the library (makeSamplePdf).
+  // A real scanned book in the PDF viewer, with page thumbnails beside it.
+  const pdfTitle = (key) => page.locator(`[title^="${L(lang, 'pdfReader', key)}"]`).first()
   await shot('pdf', async () => {
-    if (!samplePdf) throw new Error('no sample PDF')
-    const id = await page.evaluate((p) => window.__khTest.openLocalFile(p), samplePdf)
+    if (!pdfFile) throw new Error('no --pdf')
+    const id = await page.evaluate((p) => window.__khTest.openLocalFile(p), pdfFile)
     if (!id) throw new Error('openLocalFile gave no tab')
     await waitFor('pdf drawn', () => page.evaluate(() => [...document.querySelectorAll('.pdfViewer .page canvas')].some((c) => c.width > 0)), 90_000, 1000)
-    await sleep(4000)
+    await sleep(2000)
+    const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]`).first()
+    await box.fill('46').then(() => box.press('Enter')).catch((e) => log(`  page box: ${e.message}`))
+    await sleep(2000)
+    await pdfTitle('panel.thumbnails').click({ timeout: 8000 }).catch((e) => log(`  thumbnails: ${e.message}`))
+    await sleep(5000)
   })
 
-  // Hebrew search inside the PDF (Ctrl+F): the hits marked on the page.
+  // Hebrew search inside the scanned book: hits marked on the page and listed in the side panel.
   await shot('pdf-search', async () => {
     await page.locator('.pdfViewer').first().click({ position: { x: 300, y: 300 } }).catch(() => {})
     await page.keyboard.press('Control+f')
     await sleep(1000)
-    await page.keyboard.type('אלהים')
+    await page.keyboard.type('עולם')
     await page.keyboard.press('Enter')
     await waitFor('pdf hits', () => page.evaluate(() => document.querySelectorAll('.textLayer .highlight').length > 0), 30_000, 500)
-    await sleep(2000)
+    await pdfTitle('panel.search').click({ timeout: 5000 }).catch(() => {})
+    await sleep(3000)
   })
+
+  // The editing tools: highlight, notes, drawing, signature, eraser, blur, crop...
+  await shot('pdf-edit', async () => {
+    await page.keyboard.press('Escape').catch(() => {})
+    await pdfTitle('panel.outline').click({ timeout: 5000 }).catch(() => {})
+    await pdfTitle('toggleEdit').click({ timeout: 8000 })
+    await sleep(2500)
+  })
+  await pdfTitle('toggleEdit').click({ timeout: 3000 }).catch(() => {})
 
   // A Word document in FastDocView, with its table of contents.
   if (docx) await shot('docx', async () => {
@@ -430,6 +423,14 @@ for (const set of sets) {
   await shot('search-options', async () => {
     await page.locator(`[title="${L(lang, 'fullTextSearch', 'bar.searchOptions')}"]`).first().click({ timeout: 10_000 })
     await sleep(2000)
+  })
+
+  // Narrowing the results by category and book.
+  await shot('search-filter', async () => {
+    await page.keyboard.press('Escape').catch(() => {})
+    await page.mouse.click(VIEW.width / 2, VIEW.height - 60)
+    await page.locator(`[title^="${L(lang, 'fullTextSearch', 'bar.filterResults')}"]`).first().click({ timeout: 10_000 })
+    await sleep(2500)
   })
 
   // Home last: by now it lists the books and files just opened.
