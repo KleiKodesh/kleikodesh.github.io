@@ -145,17 +145,17 @@ for (const set of sets) {
   await sleep(4000)
 
   const openTab = (tab) => page.evaluate((t) => { window.__khTest.tabStore.openTab(t) }, tab)
-  const snap = async (name) => {
+  const snap = async (name, o = {}) => {
     await sleep(1200) // transitions, fonts, lazy pictures
-    await page.mouse.move(VIEW.width - 2, VIEW.height - 2) // no hover leftovers
+    if (!o.keepMouse) await page.mouse.move(VIEW.width - 2, VIEW.height - 2) // no hover leftovers
     await scrub(page)
     await page.screenshot({ path: path.join(dir, `${name}.png`) })
     made++
     log(`  shot ${set}/${name}`)
   }
-  const shot = async (name, fn) => {
+  const shot = async (name, fn, o) => {
     if (only && !only.includes(name)) return
-    try { await fn(); await snap(name) } catch (e) {
+    try { await fn(); await snap(name, o) } catch (e) {
       log(`  FAIL ${name}: ${e.message}`)
       try { await page.screenshot({ path: path.join(dir, `_failed-${name}.png`) }) } catch { /* ignore */ }
     }
@@ -206,6 +206,53 @@ for (const set of sets) {
     await sleep(4000)
   })
 
+  // Up to three commentary panels at once: right, left and bottom, each on its own commentator.
+  await shot('book-three', async () => {
+    for (const slot of ['bottom', 'side-left']) await page.evaluate((s) => window.__khTest.bookViewStore.toggleCommentaryPanel(s), slot)
+    await sleep(5000)
+  })
+  // back to one side panel, whatever happened above
+  await page.evaluate(() => {
+    const s = window.__khTest.bookViewStore
+    for (const slot of ['bottom', 'side-left']) s.toggleCommentaryPanel(slot)
+  }).catch(() => {})
+  await sleep(1500)
+
+  // The table of contents in the side panel.
+  await shot('book-toc', async () => {
+    await page.locator(`[title="${L(lang, 'bookView', 'toolbar.toc')}"]`).first().click({ timeout: 10_000 })
+    await sleep(3000)
+  })
+  await page.locator(`[title="${L(lang, 'bookView', 'toolbar.toc')}"]`).first().click({ timeout: 5000 }).catch(() => {})
+  await sleep(1000)
+
+  // The book as printed pages, two side by side.
+  const viewMenu = async () => {
+    await page.locator(`[title^="${L(lang, 'components', 'pagedView.viewMenu')}:"]`).first().click({ timeout: 10_000 })
+    await sleep(800)
+  }
+  const menuPick = async (label) => { await page.getByText(label, { exact: true }).last().click({ timeout: 10_000 }); await sleep(1500) }
+  await shot('book-pages', async () => {
+    await page.evaluate(() => window.__khTest.bookViewStore.toggleCommentaryPanel('side'))   // the side panel closed: room for two pages
+    await sleep(1500)
+    await viewMenu(); await menuPick(L(lang, 'components', 'pagedView.pagesView').split('\n')[0])
+    await sleep(4000)
+    await viewMenu(); await menuPick(L(lang, 'components', 'pagedView.spreadPairFirst'))
+    await sleep(6000)
+  })
+
+  // Every toolbar option in the overflow menu: fonts, clean text, paper, page numbers, read aloud...
+  await shot('book-menu', async () => {
+    await page.locator('.overflow-btn').first().click({ timeout: 10_000 })
+    await sleep(2000)
+  }, { keepMouse: true })
+  await page.keyboard.press('Escape').catch(() => {})
+  await sleep(800)
+  // back to the lines view, with the side commentary
+  await viewMenu().then(() => menuPick(L(lang, 'bookView', 'toolbar.viewLines'))).catch((e) => log(`  lines view: ${e.message}`))
+  await page.evaluate(() => window.__khTest.bookViewStore.toggleCommentaryPanel('side')).catch(() => {})
+  await sleep(2000)
+
   // A real book in the PDF viewer: the sample PDF typeset from the library (makeSamplePdf).
   await shot('pdf', async () => {
     if (!samplePdf) throw new Error('no sample PDF')
@@ -234,6 +281,14 @@ for (const set of sets) {
     await sleep(5000)
     await page.locator(`[title="${L(lang, 'fastDocView', 'toc')}"]`).first().click({ timeout: 5000 }).catch((e) => log(`  toc: ${e.message}`))
     await sleep(3000)
+  })
+
+  if (docx) await shot('docx-pages', async () => {
+    await page.locator(`[title="${L(lang, 'fastDocView', 'toc')}"]`).first().click({ timeout: 5000 }).catch(() => {})
+    await page.locator(`[title^="${L(lang, 'components', 'pagedView.viewMenu')}:"]`).first().click({ timeout: 10_000 })
+    await sleep(800)
+    await page.getByText(L(lang, 'components', 'pagedView.pagesView').split('\n')[0], { exact: true }).last().click({ timeout: 10_000 })
+    await sleep(8000)
   })
 
   await shot('filesearch', async () => {
