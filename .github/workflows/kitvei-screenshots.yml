@@ -67,7 +67,8 @@ jobs:
           for n in "שיעור חנוכה - נר איש וביתו" "שיעור ראש חודש טבת" "שיעור פרשת וישב"; do cp "$src" "$docs/תשפ״ז/$n.docx"; done
           for n in "מאמר - כבוד שבת" "מאמר - עונג שבת" "קונטרס ל״ט מלאכות"; do cp "$src" "$arts/$n.docx"; done
           # A real scanned book for the PDF viewer (Rödelheim, public domain, archive.org).
-          curl -sSL --retry 5 -o "$docs/חומש עם הפטרות - רעדלהיים.pdf" https://archive.org/download/hamishahhumsheto00beni/hamishahhumsheto00beni.pdf
+          curl -sSL --retry 5 -o "$RUNNER_TEMP/book.pdf" https://archive.org/download/hamishahhumsheto00beni/hamishahhumsheto00beni.pdf   # curl.exe cannot write a Hebrew path
+          mv "$RUNNER_TEMP/book.pdf" "$docs/חומש עם הפטרות - רעדלהיים.pdf"
           ls -R "$docs" "$arts"
 
       - name: npm ci
