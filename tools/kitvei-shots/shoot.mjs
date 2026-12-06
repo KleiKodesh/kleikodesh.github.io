@@ -180,15 +180,15 @@ for (const set of sets) {
 
   // Up to three commentary panels at once: right, left and bottom, each on its own commentator.
   await shot('book-three', async () => {
-    for (const slot of ['bottom', 'side-left']) await page.evaluate((s) => window.__khTest.bookViewStore.toggleCommentaryPanel(s), slot)
-    await sleep(5000)
+    for (const slot of ['bottom', 'side-left']) { await page.evaluate((s) => window.__khTest.bookViewStore.toggleCommentaryPanel(s), slot); await sleep(1200) }
+    await sleep(4000)
   })
   // back to one side panel, whatever happened above
-  await page.evaluate(() => {
-    const s = window.__khTest.bookViewStore
-    for (const slot of ['bottom', 'side-left']) s.toggleCommentaryPanel(slot)
-  }).catch(() => {})
-  await sleep(1500)
+  // one toggle per tick: the store passes them on as a signal, so two at once count as one
+  for (const slot of ['bottom', 'side-left']) {
+    await page.evaluate((x) => window.__khTest.bookViewStore.toggleCommentaryPanel(x), slot).catch(() => {})
+    await sleep(1200)
+  }
 
   // The table of contents in the side panel.
   await shot('book-toc', async () => {
@@ -255,16 +255,22 @@ for (const set of sets) {
     if (!id) throw new Error('openLocalFile gave no tab')
     await waitFor('pdf drawn', () => page.evaluate(() => [...document.querySelectorAll('.pdfViewer .page canvas')].some((c) => c.width > 0)), 90_000, 1000)
     await sleep(2000)
-    const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]`).first()
-    await box.fill('46').then(() => box.press('Enter')).catch((e) => log(`  page box: ${e.message}`))
-    await sleep(2000)
     const zoom = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'zoomLevel')}"]:visible`).first()
     if (await zoom.isVisible().catch(() => false)) { await zoom.fill('100'); await zoom.press('Enter') }
     else log('  pdf zoom box hidden')
     await sleep(1500)
     await page.locator('.pdfViewer').first().click({ position: { x: 200, y: 200 } }).catch(() => {})
     await page.keyboard.press('Alt+4')   // the side panel's page thumbnails
-    await sleep(5000)
+    await sleep(2000)
+    const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]:visible`).first()
+    await box.fill('46').then(() => box.press('Enter')).catch((e) => log(`  page box: ${e.message}`))
+    await waitFor('page 46', () => page.evaluate(() => {
+      const p = document.querySelector('.pdfViewer .page[data-page-number="46"]')
+      if (!p) return false
+      const r = p.getBoundingClientRect()
+      return r.top < innerHeight / 2 && r.bottom > innerHeight / 2 && !!p.querySelector('canvas')
+    }), 20_000, 500).catch((e) => log(`  ${e.message}`))
+    await sleep(3000)
   })
 
   // Hebrew search inside the scanned book: hits marked on the page and listed in the side panel.
@@ -299,7 +305,11 @@ for (const set of sets) {
     // past the cover page: the first text pages, with their footnotes
     await page.locator('.fast-doc-view-main, .fast-doc-view-scroller').first().click({ position: { x: 400, y: 300 } }).catch(() => {})
     for (let i = 0; i < 3; i++) { await page.keyboard.press('PageDown'); await sleep(700) }
-    await sleep(3000)
+    await waitFor('docx page drawn', () => page.evaluate(() => {
+      const root = document.querySelector('.fast-doc-view-content') || document.body
+      return [...root.querySelectorAll('p, span')].filter((e) => e.textContent.trim().length > 20 && e.getBoundingClientRect().top > 60 && e.getBoundingClientRect().top < innerHeight).length > 5
+    }), 60_000, 1000).catch((e) => log(`  ${e.message}`))
+    await sleep(4000)
   })
 
   await shot('filesearch', async () => {
@@ -320,6 +330,9 @@ for (const set of sets) {
       const c = top?.folders?.find((x) => re.test(x.title ?? ''))
       if (c) await storeCall(page, 'userSpace', 'addCatalogCategory', c.id, c.title).catch((e) => log(`  add category: ${e.message}`))
     }
+    await storeSet(page, 'settings', { userSpaceView: 'list' }).catch(() => {})
+    await sleep(3000)
+    await page.getByText('שיעורים', { exact: true }).first().click({ timeout: 8000 }).catch((e) => log(`  into lessons: ${e.message}`))
     await sleep(4000)
   })
 
@@ -457,13 +470,12 @@ for (const set of sets) {
     if (t) s.switchTab(t.id)
   })
   await shot('rail-catalog', async () => {
-    await toBook()
-    await sleep(2000)
+    await page.keyboard.press('Escape').catch(() => {})
+    await openBook('בראשית')
     await storeSet(page, 'settings', { navSidePanelRoute: '/books', navSidePanelOpen: true })
     await sleep(4000)
   })
   await shot('rail-search', async () => {
-    await toBook()
     await storeSet(page, 'settings', { navSidePanelRoute: '/search', navSidePanelOpen: true })
     await sleep(3000)
     const input = page.locator('.nav-side-panel input:visible').first()
