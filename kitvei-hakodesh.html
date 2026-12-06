@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="כתבי הקודש: תוכנת ספרייה תורנית חינמית למחשב - תנ״ך, מפרשים ופוסקים, חיפוש מהיר בכל הספרים, היברו-בוקס, מילון, לוח שנה, מציג מסמכים ו-PDF. | Kitvei Hakodesh: a free Torah library app for Windows."
+      content="כתבי הקודש: תוכנת ספרייה תורנית חינמית למחשב - תנ״ך, מפרשים ופוסקים, חיפוש חכם בכל הספרים, מציג PDF בעברית מלאה, מסמכי וורד, אזור אישי, מילון ולוח שנה. | Kitvei Hakodesh: a free Torah library app for Windows."
     />
     <meta
       name="keywords"
-      content="כתבי הקודש, תוכנת כתבי הקודש, ספרייה תורנית, חיפוש בספרים, היברו-בוקס, מילון, לוח שנה עברי, אוצריא, זית, Kitvei Hakodesh, Torah library, Jewish books software"
+      content="כתבי הקודש, תוכנת כתבי הקודש, ספרייה תורנית, חיפוש בספרים, מציג PDF, מילון, לוח שנה עברי, אוצריא, זית, Kitvei Hakodesh, Torah library, Jewish books software"
     />
     <meta name="author" content="פרויקט כלי קודש | Klei Kodesh Project" />
     <title data-en="Kitvei Hakodesh - a free Torah library for your computer">כתבי הקודש - ספרייה תורנית חינמית למחשב</title>
@@ -18,7 +18,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://kleikodesh.github.io/kitvei-hakodesh.html" />
     <meta property="og:title" content="כתבי הקודש - ספרייה תורנית חינמית למחשב" />
-    <meta property="og:description" content="תנ״ך, מפרשים ופוסקים, חיפוש מהיר בכל הספרים, היברו-בוקס, מילון ולוח שנה. חינם." />
+    <meta property="og:description" content="תנ״ך, מפרשים ופוסקים, חיפוש חכם בכל הספרים, PDF ווורד, מילון ולוח שנה. חינם." />
     <meta property="og:image" content="https://kleikodesh.github.io/images/kitvei-wide/he/light/book-commentary.webp" />
     <meta property="og:locale" content="he_IL" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -28,7 +28,7 @@
         "@type": "SoftwareApplication",
         "name": "כתבי הקודש",
         "alternateName": ["Kitvei Hakodesh", "תוכנת כתבי הקודש"],
-        "description": "ספרייה תורנית שלמה: תנ״ך, מפרשים ופוסקים, עם חיפוש בכל הטקסט, היברו-בוקס, מילון ולוח שנה. כתוכנה עצמאית וכחלונית בתוך וורד.",
+        "description": "ספרייה תורנית שלמה: תנ״ך, מפרשים ופוסקים, עם חיפוש חכם בכל הטקסט, מציג PDF ומסמכי וורד, מילון ולוח שנה. כתוכנה עצמאית וכחלונית בתוך וורד.",
         "applicationCategory": "ReferenceApplication",
         "operatingSystem": "Windows",
         "inLanguage": ["he", "en"],
@@ -106,9 +106,9 @@
             <!-- What the app holds, in three groups. The slideshow lights up the group it is
                  showing; clicking a group jumps to its pictures (script.js). -->
             <ul class="parts">
-              <li data-part="study"><b data-en="Study">לימוד</b><span data-en="Books and search">ספרים וחיפוש</span></li>
-              <li data-part="files"><b data-en="Books and files">ספרים וקבצים</b><span data-en="PDF and Word">PDF ווורד</span></li>
-              <li data-part="tools"><b data-en="Tools">כלים</b><span data-en="Dictionary and calendar">מילון ולוח שנה</span></li>
+              <li data-part="study"><b data-en="Study">לימוד</b><span data-en="Books and smart search">ספרים וחיפוש חכם</span></li>
+              <li data-part="files"><b data-en="Your files">הקבצים שלכם</b><span data-en="PDF, Word and your own space">PDF, וורד ואזור אישי</span></li>
+              <li data-part="tools"><b data-en="Tools">כלים</b><span data-en="Dictionary, calendar and more">מילון, לוח שנה ועוד</span></li>
             </ul>
             <button type="button" class="btn btn--big" data-open-download data-en="Click to download">להורדה לחץ כאן</button>
             <p class="hero__note" data-en="Works with the &lt;a href='https://www.otzaria.org' target='_blank' rel='noopener'&gt;Otzaria&lt;/a&gt; and &lt;a href='https://zayitapp.com' target='_blank' rel='noopener'&gt;Zayit&lt;/a&gt; libraries, or on its own. Also as a pane in Word: &lt;a href='index.html'&gt;Klei Kodesh&lt;/a&gt;.">עובד עם מאגרי הספרים של <a href="https://www.otzaria.org" target="_blank" rel="noopener">אוצריא</a> ו<a href="https://zayitapp.com" target="_blank" rel="noopener">זית</a>, או באופן עצמאי. גם כחלונית בוורד: <a href="index.html">כלי קודש</a>.</p>
@@ -274,20 +274,20 @@
          data-shot = file name in images/kitvei-wide/<he|en>/<light|dark>/. -->
     <div id="slides" hidden>
       <img data-part="study" data-shot="book-commentary" alt="ספר עם כל המפרשים" data-title-en="A book with all its commentaries" data-desc="טקסט מנוקד וברור, ולצידו רש״י, אבן עזרא ושאר המפרשים על הפסוק שאתם לומדים. קישורים, תוכן עניינים וניווט מהיר." data-desc-en="Clear vocalized text, and beside it Rashi, Ibn Ezra and the other commentaries on the verse you are reading. Links, table of contents and quick navigation." width="1920" height="1200" />
-      <img data-part="study" data-shot="search" alt="חיפוש בכל הספרייה ברגע" data-title-en="Search the whole library in a moment" data-desc="חיפוש מהיר בכל הספרים בבת אחת, עם המילים שנמצאו מודגשות, סינון לפי ספר וקטגוריה, ואפשרויות חיפוש חכמות." data-desc-en="Fast full-text search across every book at once, with the words found highlighted, filters by book and category, and smart search options." width="1920" height="1200" />
-      <img data-part="study" data-shot="catalog" alt="קטלוג הספרים" data-title-en="The book catalog" data-desc="אלפי ספרים, מסודרים לפי נושאים: תנ״ך, משנה, תלמוד, הלכה, קבלה, חסידות, מוסר ועוד." data-desc-en="Thousands of books, arranged by category: Tanakh, Mishnah, Talmud, halachah, kabbalah, chassidut, mussar and more." width="1920" height="1200" />
-      <img data-part="study" data-shot="home" alt="הכל מתחיל כאן" data-title-en="Everything starts here" data-desc="שורת חיפוש אחת לספרים, לקבצים ולאתרים. הספרים האחרונים, התאריך, הלימוד היומי וכל הכלים - בלחיצה אחת." data-desc-en="One search bar for books, files and websites. Recent books, the date, the daily learning and every tool, one click away." width="1920" height="1200" />
-      <img data-part="files" data-shot="hebrewbooks" alt="היברו-בוקס, מובנה בתוכנה" data-title-en="HebrewBooks, built in" data-desc="חיפוש בקטלוג היברו-בוקס לפי שם, מחבר ונושא, ופתיחת הספר מיד." data-desc-en="Search the HebrewBooks catalog by title, author and subject, and open the book right away." width="1920" height="1200" />
-      <img data-part="files" data-shot="pdf" alt="ספרי PDF" data-title-en="PDF books" data-desc="ספרי PDF נפתחים בתוכנה, עם חיפוש, סימון והערות." data-desc-en="PDF books open in the app, with search, marking and notes." width="1920" height="1200" />
-      <img data-part="files" data-shot="docx" alt="מסמכי וורד, במהירות" data-title-en="Word documents, fast" data-desc="פותח מסמכי וורד גדולים וקטנים, בתצוגה נקייה ונוחה לקריאה, עם הערות וחיפוש בתוך המסמך." data-desc-en="Opens Word documents, large and small, in a clean view that is easy to read, with notes and search inside the document." width="1920" height="1200" />
-      <img data-part="files" data-shot="filesearch" alt="חיפוש קבצים במחשב" data-title-en="Find files on your computer" data-desc="מציאת מסמכים לפי שם הקובץ או התיקייה: קבצי וורד, PDF ועוד, ופתיחתם ישירות בתוכנה." data-desc-en="Find documents by file or folder name: Word files, PDFs and more, and open them right in the app." width="1920" height="1200" />
-      <img data-part="files" data-shot="websites" alt="אתרים תורניים, בתוך התוכנה" data-title-en="Torah websites, in the app" data-desc="המכלול, דיקטה, אוצר החכמה ועוד - בלשונית לצד הספרים." data-desc-en="HaMichlol, Dicta, Otzar HaChochma and more, in a tab beside your books." width="1920" height="1200" />
-      <img data-part="tools" data-shot="widget-dict" alt="מילון" data-title-en="Dictionary" data-desc="פירוש מילים מכמה מילונים ומפרשים יחד, עם מילים קשורות." data-desc-en="Word meanings from several dictionaries and commentaries together, with related words." width="1920" height="1200" />
-      <img data-part="tools" data-shot="widget-calendar" alt="לוח שנה עברי" data-title-en="Hebrew calendar" data-desc="לוח שנה עברי עם זמני היום והלימוד היומי לכל יום." data-desc-en="A Hebrew calendar with the halachic times and the daily learning for every day." width="1920" height="1200" />
-      <img data-part="tools" data-shot="widget-learning" alt="הלימוד היומי" data-title-en="Daily learning" data-desc="דף יומי, משנה יומית, רמב״ם, חפץ חיים ועוד - הלימוד של היום בכל אחד, נפתח בלחיצה." data-desc-en="Daf Yomi, Mishnah Yomit, Rambam, Chafetz Chaim and more - today&#x27;s portion of each, opened with one click." width="1920" height="1200" />
-      <img data-part="tools" data-shot="widget-zmanim" alt="זמני היום" data-title-en="Zmanim" data-desc="זמני היום ההלכתיים לפי המיקום שלכם." data-desc-en="The halachic times of the day for your location." width="1920" height="1200" />
-      <img data-part="tools" data-shot="widget-ruler" alt="מידות ושיעורים" data-title-en="Halachic measures" data-desc="המרת מידות ושיעורים הלכתיים - אורך, נפח, משקל וזמן - לפי השיטות השונות." data-desc-en="Convert the halachic measures - lengths, volumes, weights and times - by the various opinions." width="1920" height="1200" />
-      <img data-part="tools" data-shot="widget-biographies" alt="תולדות המחברים" data-title-en="Who wrote it" data-desc="תולדות חייהם של המחברים, עם ספריהם שבספרייה." data-desc-en="Short biographies of the authors, with their books in the library." width="1920" height="1200" />
+      <img data-part="study" data-shot="search" alt="חיפוש חכם בכל הספרייה" data-title-en="Smart search across the whole library" data-desc="חיפוש בכל הספרים בבת אחת, בתוך שניות, עם המילים שנמצאו מודגשות, סינון לפי ספר וקטגוריה ומיון לפי התאמה." data-desc-en="Every book at once, in seconds, with the words found highlighted, filters by book and category, and best matches first." width="1920" height="1200" />
+      <img data-part="study" data-shot="search-options" alt="מוצא גם מה שלא כתבתם בדיוק" data-title-en="Finds what you meant, not just what you typed" data-desc="כתיב חסר ומלא, תחיליות וסופיות דקדוקיות, נטיות, מילים נרדפות, חיפוש מטושטש לשגיאות כתיב, מרחק וסדר בין המילים." data-desc-en="Full and defective spelling, grammatical prefixes and suffixes, inflections, synonyms, fuzzy matching for typos, word distance and order." width="1920" height="1200" />
+      <img data-part="study" data-shot="catalog" alt="קטלוג הספרים" data-title-en="The book catalog" data-desc="אלפי ספרים מסודרים לפי נושאים: תנ״ך, מפרשים, הלכה, מחשבה, חסידות, מוסר ועוד, בתצוגת רשימה, כרטיסים או עץ." data-desc-en="Thousands of books arranged by subject: Tanakh, commentaries, halachah, thought, chassidut, mussar and more, as a list, cards or a tree." width="1920" height="1200" />
+      <img data-part="study" data-shot="home" alt="הכל מתחיל כאן" data-title-en="Everything starts here" data-desc="שורת חיפוש אחת לספרים, לקבצים ולאתרים. הספרים והקבצים האחרונים, התאריך וכל הכלים - בלחיצה אחת." data-desc-en="One search bar for books, files and websites. Recent books and files, the date and every tool, one click away." width="1920" height="1200" />
+      <img data-part="files" data-shot="pdf" alt="מציג PDF בעברית מלאה" data-title-en="A PDF viewer that speaks Hebrew" data-desc="מהיר גם בספרים כבדים, מימין לשמאל מהיסוד: תמונות עמודים, תוכן עניינים, סימון, הערות והדגשות, מחיקה, הדפסה, וזיהוי טקסט (OCR) לסריקות." data-desc-en="Fast even with heavy books, right-to-left from the ground up: page thumbnails, table of contents, highlights, notes and comments, eraser, printing, and text recognition (OCR) for scans." width="1920" height="1200" />
+      <img data-part="files" data-shot="pdf-search" alt="חיפוש בעברית בתוך ה-PDF" data-title-en="Hebrew search inside the PDF" data-desc="חיפוש מילים בעברית בתוך קובץ ה-PDF, עם כל ההופעות מסומנות על הדף ורשימת תוצאות לקפיצה מהירה." data-desc-en="Search Hebrew words inside the PDF, with every hit marked on the page and a results list to jump between them." width="1920" height="1200" />
+      <img data-part="files" data-shot="docx" alt="מסמכי וורד נפתחים מיד" data-title-en="Word documents open instantly" data-desc="גם מסמך של אלפי עמודים נפתח בתוך רגע. תוכן עניינים מהכותרות, הערות שוליים בחלונית, תצוגת עמודים, תמונות וגופנים מקוריים, חיפוש והקראה. וורד, OpenDocument, RTF וטקסט." data-desc-en="Even a document of thousands of pages opens in a moment. Table of contents from the headings, footnotes in their own pane, page view, original pictures and fonts, search and read aloud. Word, OpenDocument, RTF and text." width="1920" height="1200" />
+      <img data-part="files" data-shot="userspace" alt="האזור האישי" data-title-en="Your own space" data-desc="הספרייה שלכם: קטגוריות מהקטלוג ותיקיות מהמחשב יחד, באותו מבנה של קטלוג הספרים." data-desc-en="Your own library: catalog categories and folders on your computer together, laid out like the book catalog." width="1920" height="1200" />
+      <img data-part="files" data-shot="userspace-search" alt="חיפוש באזור האישי" data-title-en="Search your own space" data-desc="חיפוש אחד בספרים שבחרתם ובתוך המסמכים שלכם - וורד ו-PDF - עם המילים מודגשות ופתיחה ישירה במקום שנמצא." data-desc-en="One search over the books you chose and inside your own documents - Word and PDF - with the words highlighted and a direct jump to the spot." width="1920" height="1200" />
+      <img data-part="files" data-shot="indexes" alt="אינדקס לתיקיות שלכם" data-title-en="An index for your folders" data-desc="תיקייה עם אינדקס נמצאת בחיפוש מיד, בלי לעבור על הקבצים. האינדקס מתעדכן לבד, וגם קובצי PDF סרוקים נקראים." data-desc-en="An indexed folder is searched instantly, without going through the files. The index keeps itself up to date, and scanned PDFs are read too." width="1920" height="1200" />
+      <img data-part="files" data-shot="filesearch" alt="חיפוש קבצים במחשב" data-title-en="Find files on your computer" data-desc="מציאת מסמכים לפי שם הקובץ או התיקייה בכל המחשב, ופתיחתם ישירות בתוכנה." data-desc-en="Find documents anywhere on your computer by file or folder name, and open them right in the app." width="1920" height="1200" />
+      <img data-part="tools" data-shot="websites" alt="אתרים תורניים, בתוך התוכנה" data-title-en="Torah websites, in the app" data-desc="המכלול, דיקטה, אוצר החכמה ועוד - בלשונית לצד הספרים." data-desc-en="HaMichlol, Dicta, Otzar HaChochma and more, in a tab beside your books." width="1920" height="1200" />
+      <img data-part="tools" data-shot="widgets-study" alt="כלים קטנים בחלון משלהם" data-title-en="Small tools in their own windows" data-desc="מילון, לוח שנה עברי וזמני היום - כל אחד בחלון קטן שנפתח לצד הלימוד." data-desc-en="A dictionary, a Hebrew calendar and the zmanim - each in a small window that opens beside your study." width="1920" height="1200" />
+      <img data-part="tools" data-shot="widgets-tools" alt="ועוד כלים" data-title-en="And more tools" data-desc="הלימוד היומי, מידות ושיעורים לפי השיטות ותולדות המחברים." data-desc-en="The daily learning, halachic measures by the various opinions, and biographies of the authors." width="1920" height="1200" />
       <img data-part="tools" data-shot="settings" alt="מותאם בדיוק לכם" data-title-en="Made to fit you" data-desc="ערכות נושא, גופנים, גודל טקסט, מצב בהיר וכהה, עברית ואנגלית, ועוד הגדרות רבות." data-desc-en="Themes, fonts, text size, light and dark mode, Hebrew and English, and many more settings." width="1920" height="1200" />
     </div>
 
