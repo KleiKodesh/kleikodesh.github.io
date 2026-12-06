@@ -210,17 +210,28 @@ for (const set of sets) {
   await sleep(800)
 
   // The book as printed pages, two side by side.
-  const viewMenu = async () => {
-    await page.locator(`[title^="${L(lang, 'components', 'pagedView.viewMenu')}:"]`).first().click({ timeout: 10_000 })
-    await sleep(800)
+  // The view menu (lines / pages / two pages): its toolbar button, or the overflow menu's row when the
+  // window is too narrow for the button.
+  const viewPick = async (label) => {
+    const vm = L(lang, 'components', 'pagedView.viewMenu')
+    const btn = page.locator(`[title^="${vm}:"]:not([inert])`).first()
+    if (await btn.isVisible().catch(() => false)) await btn.click()
+    else {
+      await page.locator('.overflow-btn:visible').first().click({ timeout: 10_000 })
+      await sleep(700)
+      const row = page.getByText(vm, { exact: true }).last()
+      await row.hover(); await sleep(400); await row.click().catch(() => {})
+    }
+    await sleep(900)
+    await page.getByText(label, { exact: true }).last().click({ timeout: 10_000 })
+    await sleep(1500)
   }
-  const menuPick = async (label) => { await page.getByText(label, { exact: true }).last().click({ timeout: 10_000 }); await sleep(1500) }
   await shot('book-pages', async () => {
     await page.evaluate(() => window.__khTest.bookViewStore.toggleCommentaryPanel('side'))   // the side panel closed: room for two pages
     await sleep(1500)
-    await viewMenu(); await menuPick(L(lang, 'components', 'pagedView.pagesView').split('\n')[0])
+    await viewPick(L(lang, 'components', 'pagedView.pagesView').split('\n')[0])
     await sleep(4000)
-    await viewMenu(); await menuPick(L(lang, 'components', 'pagedView.spreadPairFirst'))
+    await viewPick(L(lang, 'components', 'pagedView.spreadPairFirst'))
     await sleep(6000)
   })
 
@@ -232,7 +243,7 @@ for (const set of sets) {
   await page.keyboard.press('Escape').catch(() => {})
   await sleep(800)
   // back to the lines view, with the side commentary
-  await viewMenu().then(() => menuPick(L(lang, 'bookView', 'toolbar.viewLines'))).catch((e) => log(`  lines view: ${e.message}`))
+  await viewPick(L(lang, 'bookView', 'toolbar.viewLines')).catch((e) => log(`  lines view: ${e.message}`))
   await page.evaluate(() => window.__khTest.bookViewStore.toggleCommentaryPanel('side')).catch(() => {})
   await sleep(2000)
 
@@ -247,7 +258,12 @@ for (const set of sets) {
     const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]`).first()
     await box.fill('46').then(() => box.press('Enter')).catch((e) => log(`  page box: ${e.message}`))
     await sleep(2000)
-    await pdfTitle('panel.thumbnails').click({ timeout: 8000 }).catch((e) => log(`  thumbnails: ${e.message}`))
+    const zoom = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'zoomLevel')}"]:visible`).first()
+    if (await zoom.isVisible().catch(() => false)) { await zoom.fill('100'); await zoom.press('Enter') }
+    else log('  pdf zoom box hidden')
+    await sleep(1500)
+    await page.locator('.pdfViewer').first().click({ position: { x: 200, y: 200 } }).catch(() => {})
+    await page.keyboard.press('Alt+4')   // the side panel's page thumbnails
     await sleep(5000)
   })
 
@@ -259,14 +275,14 @@ for (const set of sets) {
     await page.keyboard.type('עולם')
     await page.keyboard.press('Enter')
     await waitFor('pdf hits', () => page.evaluate(() => document.querySelectorAll('.textLayer .highlight').length > 0), 30_000, 500)
-    await pdfTitle('panel.search').click({ timeout: 5000 }).catch(() => {})
+    await page.keyboard.press('Alt+5')   // the side panel's search results
     await sleep(3000)
   })
 
   // The editing tools: highlight, notes, drawing, signature, eraser, blur, crop...
   await shot('pdf-edit', async () => {
     await page.keyboard.press('Escape').catch(() => {})
-    await pdfTitle('panel.outline').click({ timeout: 5000 }).catch(() => {})
+    await page.keyboard.press('Alt+4')
     await pdfTitle('toggleEdit').click({ timeout: 8000 })
     await sleep(2500)
   })
@@ -278,16 +294,12 @@ for (const set of sets) {
     await openTab({ route: '/fast-doc-view', title: name, localFileName: name, localFilePath: docx })
     await waitFor('docx shown', () => page.evaluate(() => document.querySelector('.fast-doc-view-main, .fast-doc-view-scroller') !== null), 90_000)
     await sleep(5000)
-    await page.locator(`[title="${L(lang, 'fastDocView', 'toc')}"]`).first().click({ timeout: 5000 }).catch((e) => log(`  toc: ${e.message}`))
+    await page.locator(`[title="${L(lang, 'fastDocView', 'toc')}"]:not([inert])`).first().click({ timeout: 5000 }).catch((e) => log(`  toc: ${e.message}`))
+    await sleep(2000)
+    // past the cover page: the first text pages, with their footnotes
+    await page.locator('.fast-doc-view-main, .fast-doc-view-scroller').first().click({ position: { x: 400, y: 300 } }).catch(() => {})
+    for (let i = 0; i < 3; i++) { await page.keyboard.press('PageDown'); await sleep(700) }
     await sleep(3000)
-  })
-
-  if (docx) await shot('docx-pages', async () => {
-    await page.locator(`[title="${L(lang, 'fastDocView', 'toc')}"]`).first().click({ timeout: 5000 }).catch(() => {})
-    await page.locator(`[title^="${L(lang, 'components', 'pagedView.viewMenu')}:"]`).first().click({ timeout: 10_000 })
-    await sleep(800)
-    await page.getByText(L(lang, 'components', 'pagedView.pagesView').split('\n')[0], { exact: true }).last().click({ timeout: 10_000 })
-    await sleep(8000)
   })
 
   await shot('filesearch', async () => {
@@ -434,7 +446,7 @@ for (const set of sets) {
   // Narrowing the results by category and book.
   await shot('search-filter', async () => {
     await page.keyboard.press('Escape').catch(() => {})
-    await page.locator(`[title^="${L(lang, 'fullTextSearch', 'bar.filterResults')}"]`).first().click({ timeout: 10_000 })
+    await page.getByText(L(lang, 'fullTextSearch', 'bar.filterBooks'), { exact: true }).first().click({ timeout: 10_000 })
     await sleep(2500)
   })
 
