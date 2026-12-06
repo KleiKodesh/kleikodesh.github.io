@@ -55,9 +55,9 @@
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="kitvei.css?v=1" />
+    <link rel="stylesheet" href="kitvei.css?v=2" />
   </head>
-  <body class="kitvei-page">
+    <body class="kitvei-page">
     <header class="topbar">
       <div class="topbar__row">
         <a class="brand" href="kitvei-hakodesh.html">
@@ -65,8 +65,7 @@
           <span data-en="Kitvei Hakodesh">כתבי הקודש</span>
         </a>
         <ul class="nav" id="nav">
-          <li><a href="#features" data-en="Features">תכונות</a></li>
-          <li><a href="#download" data-en="Download">הורדה</a></li>
+                    <li><a href="#" data-open-download data-en="Download">הורדה</a></li>
           <li><a href="index.html" data-en="Klei Kodesh for Word">כלי קודש לוורד</a></li>
           <li><a href="#contact" data-open-contact data-en="Contact">צור קשר</a></li>
           <li class="nav__mobile"><a href="https://github.com/KleiKodesh/KleiKodeshProject" target="_blank" rel="noopener">GitHub</a></li>
@@ -99,165 +98,32 @@
     </header>
 
     <main>
-      <!-- Hero: the name, the download, and a wide reel of the app (kitvei.js). -->
-      <section class="k-hero" id="download">
-        <div class="container k-hero__text">
-          <img class="k-hero__logo" src="images/kitvei-logo.svg" alt="" width="64" height="64" />
-          <h1 data-en="Kitvei Hakodesh">כתבי הקודש</h1>
-          <p class="k-hero__lead" data-en="A complete Torah library on your computer: Tanakh, commentaries and halachic works, with fast search across every book. Free.">ספרייה תורנית שלמה במחשב: תנ״ך, מפרשים ופוסקים, עם חיפוש מהיר בכל הספרים. בחינם.</p>
-          <div class="k-hero__actions">
-            <button type="button" class="btn btn--big" data-open-download data-en="Download for free">להורדה בחינם</button>
-            <a class="k-hero__secondary" href="#features" data-en="See what it can do ↓">מה התוכנה יודעת ↓</a>
+      <section class="hero" id="download">
+        <div class="container feature__row">
+          <div class="feature__text">
+            <h1 data-en="Kitvei Hakodesh">כתבי הקודש</h1>
+            <p class="hero__lead" data-en="A complete Torah library on your computer.&lt;br /&gt;Fast search across every book. Free.">ספרייה תורנית שלמה במחשב.<br />חיפוש מהיר בכל הספרים. בחינם.</p>
+            <!-- What the app holds, in three groups. The slideshow lights up the group it is
+                 showing; clicking a group jumps to its pictures (script.js). -->
+            <ul class="parts">
+              <li data-part="study"><b data-en="Study">לימוד</b><span data-en="Books and search">ספרים וחיפוש</span></li>
+              <li data-part="files"><b data-en="Books and files">ספרים וקבצים</b><span data-en="PDF and Word">PDF ווורד</span></li>
+              <li data-part="tools"><b data-en="Tools">כלים</b><span data-en="Dictionary and calendar">מילון ולוח שנה</span></li>
+            </ul>
+            <button type="button" class="btn btn--big" data-open-download data-en="Click to download">להורדה לחץ כאן</button>
+            <p class="hero__note" data-en="Works with the &lt;a href='https://www.otzaria.org' target='_blank' rel='noopener'&gt;Otzaria&lt;/a&gt; and &lt;a href='https://zayitapp.com' target='_blank' rel='noopener'&gt;Zayit&lt;/a&gt; libraries, or on its own. Also as a pane in Word: &lt;a href='index.html'&gt;Klei Kodesh&lt;/a&gt;.">עובד עם מאגרי הספרים של <a href="https://www.otzaria.org" target="_blank" rel="noopener">אוצריא</a> ו<a href="https://zayitapp.com" target="_blank" rel="noopener">זית</a>, או באופן עצמאי. גם כחלונית בוורד: <a href="index.html">כלי קודש</a>.</p>
+            <!-- Show and tell: what the picture beside it shows (script.js fills it). -->
+            <div class="tell" aria-live="polite">
+              <h2 class="tell__title"></h2>
+              <p class="tell__text"></p>
+            </div>
           </div>
-          <p class="hero__note" data-en="Windows 10/11. Works with the &lt;a href='https://www.otzaria.org' target='_blank' rel='noopener'&gt;Otzaria&lt;/a&gt; and &lt;a href='https://zayitapp.com' target='_blank' rel='noopener'&gt;Zayit&lt;/a&gt; libraries, or on its own. Also available as a pane inside Word.">Windows 10/11. עובד עם מאגרי הספרים של <a href="https://www.otzaria.org" target="_blank" rel="noopener">אוצריא</a> ו<a href="https://zayitapp.com" target="_blank" rel="noopener">זית</a>, או באופן עצמאי. זמין גם כחלונית בתוך וורד.</p>
-        </div>
-        <div class="k-reel" data-k-reel>
-          <div class="k-window">
-            <div class="k-window__bar" aria-hidden="true"><i></i><i></i><i></i><span class="k-window__title"></span></div>
-            <div class="k-window__view"><img alt="" width="1920" height="1200" /></div>
+          <!-- Cycles through every picture in #slides (script.js). Wide desktop pictures:
+               images/kitvei-wide/<he|en>/<light|dark>/<name>.webp (kitvei-screenshots workflow). -->
+          <div class="reel" data-reel data-shot-dir="images/kitvei-wide" data-shot-ext="webp">
+            <div class="shot reel__frame"><img alt="" width="1920" height="1200" /></div>
+            <div class="reel__dots"></div>
           </div>
-          <div class="k-reel__tabs" role="tablist"></div>
-        </div>
-      </section>
-
-      <!-- Every feature: a title, a few words, and one big picture. data-shot = the picture's
-           name in images/kitvei-wide/<he|en>/<light|dark>/ (kitvei.js picks the set; the
-           kitvei-screenshots workflow makes them). data-reel = also shown in the hero reel. -->
-      <div id="features">
-        <section class="k-feature" data-shot="home" data-title-en="Home">
-          <div class="container">
-            <h2 data-en="Everything starts here">הכל מתחיל כאן</h2>
-            <p data-en="One search bar for books, files and websites. Recent books, the date, the daily learning and every tool, one click away.">שורת חיפוש אחת לספרים, לקבצים ולאתרים. הספרים האחרונים, התאריך, הלימוד היומי וכל הכלים - בלחיצה אחת.</p>
-          </div>
-          <figure class="k-shot"><img alt="מסך הבית" data-en-alt="The home screen" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="book-commentary" data-reel data-title-en="Reading">
-          <div class="container">
-            <h2 data-en="A book with all its commentaries">ספר עם כל המפרשים</h2>
-            <p data-en="Clear vocalized text, and beside it Rashi, Ibn Ezra and the other commentaries on the verse you are reading. Links, table of contents and quick navigation.">טקסט מנוקד וברור, ולצידו רש״י, אבן עזרא ושאר המפרשים על הפסוק שאתם לומדים. קישורים, תוכן עניינים וניווט מהיר.</p>
-          </div>
-          <figure class="k-shot"><img alt="עיון בספר עם מפרשים" data-en-alt="Reading a book with commentaries" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="search" data-reel data-title-en="Search">
-          <div class="container">
-            <h2 data-en="Search the whole library in a moment">חיפוש בכל הספרייה ברגע</h2>
-            <p data-en="Fast full-text search across every book at once, with the words found highlighted, filters by book and category, and smart search options.">חיפוש מהיר בכל הספרים בבת אחת, עם המילים שנמצאו מודגשות, סינון לפי ספר וקטגוריה, ואפשרויות חיפוש חכמות.</p>
-          </div>
-          <figure class="k-shot"><img alt="חיפוש בכל הספרייה" data-en-alt="Searching the whole library" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="catalog" data-title-en="Catalog">
-          <div class="container">
-            <h2 data-en="The book catalog">קטלוג הספרים</h2>
-            <p data-en="Thousands of books, arranged by category: Tanakh, Mishnah, Talmud, halachah, kabbalah, chassidut, mussar and more.">אלפי ספרים, מסודרים לפי נושאים: תנ״ך, משנה, תלמוד, הלכה, קבלה, חסידות, מוסר ועוד.</p>
-          </div>
-          <figure class="k-shot"><img alt="קטלוג הספרים" data-en-alt="The book catalog" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="hebrewbooks" data-reel data-title-en="HebrewBooks">
-          <div class="container">
-            <h2 data-en="HebrewBooks, built in">היברו-בוקס, מובנה בתוכנה</h2>
-            <p data-en="Search the HebrewBooks catalog by title, author and subject, and open the book right away.">חיפוש בקטלוג היברו-בוקס לפי שם, מחבר ונושא, ופתיחת הספר מיד.</p>
-          </div>
-          <figure class="k-shot"><img alt="היברו-בוקס" data-en-alt="HebrewBooks" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="pdf" data-title-en="PDF">
-          <div class="container">
-            <h2 data-en="PDF books">ספרי PDF</h2>
-            <p data-en="PDF books open in the app, with search, marking and notes.">ספרי PDF נפתחים בתוכנה, עם חיפוש, סימון והערות.</p>
-          </div>
-          <figure class="k-shot"><img alt="מציג PDF" data-en-alt="The PDF viewer" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="docx" data-reel data-title-en="Documents">
-          <div class="container">
-            <h2 data-en="Word documents, fast">מסמכי וורד, במהירות</h2>
-            <p data-en="Opens Word documents, large and small, in a clean view that is easy to read, with notes and search inside the document.">פותח מסמכי וורד גדולים וקטנים, בתצוגה נקייה ונוחה לקריאה, עם הערות וחיפוש בתוך המסמך.</p>
-          </div>
-          <figure class="k-shot"><img alt="מציג מסמכים" data-en-alt="The document viewer" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="filesearch" data-title-en="File search">
-          <div class="container">
-            <h2 data-en="Find files on your computer">חיפוש קבצים במחשב</h2>
-            <p data-en="Find documents by file or folder name: Word files, PDFs and more, and open them right in the app.">מציאת מסמכים לפי שם הקובץ או התיקייה: קבצי וורד, PDF ועוד, ופתיחתם ישירות בתוכנה.</p>
-          </div>
-          <figure class="k-shot"><img alt="חיפוש קבצים" data-en-alt="File search" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="widget-dict" data-reel data-title-en="Dictionary">
-          <div class="container">
-            <h2 data-en="Dictionary">מילון</h2>
-            <p data-en="Word meanings from several dictionaries and commentaries together, with related words.">פירוש מילים מכמה מילונים ומפרשים יחד, עם מילים קשורות.</p>
-          </div>
-          <figure class="k-shot"><img alt="מילון" data-en-alt="Dictionary" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="widget-calendar" data-reel data-title-en="Calendar">
-          <div class="container">
-            <h2 data-en="Hebrew calendar">לוח שנה עברי</h2>
-            <p data-en="A Hebrew calendar with the halachic times and the daily learning for every day.">לוח שנה עברי עם זמני היום והלימוד היומי לכל יום.</p>
-          </div>
-          <figure class="k-shot"><img alt="לוח שנה" data-en-alt="Calendar" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="widget-learning" data-title-en="Daily learning">
-          <div class="container">
-            <h2 data-en="Daily learning">הלימוד היומי</h2>
-            <p data-en="Daf Yomi, Mishnah Yomit, Rambam, Chafetz Chaim and more - today's portion of each, opened with one click.">דף יומי, משנה יומית, רמב״ם, חפץ חיים ועוד - הלימוד של היום בכל אחד, נפתח בלחיצה.</p>
-          </div>
-          <figure class="k-shot"><img alt="לימוד יומי" data-en-alt="Daily learning" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="widget-zmanim" data-title-en="Zmanim">
-          <div class="container">
-            <h2 data-en="Zmanim">זמני היום</h2>
-            <p data-en="The halachic times of the day for your location.">זמני היום ההלכתיים לפי המיקום שלכם.</p>
-          </div>
-          <figure class="k-shot"><img alt="זמני היום" data-en-alt="Zmanim" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="widget-ruler" data-title-en="Halachic measures">
-          <div class="container">
-            <h2 data-en="Halachic measures">מידות ושיעורים</h2>
-            <p data-en="Convert the halachic measures - lengths, volumes, weights and times - by the various opinions.">המרת מידות ושיעורים הלכתיים - אורך, נפח, משקל וזמן - לפי השיטות השונות.</p>
-          </div>
-          <figure class="k-shot"><img alt="מידות ושיעורים" data-en-alt="Halachic measures" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="widget-biographies" data-title-en="Biographies">
-          <div class="container">
-            <h2 data-en="Who wrote it">תולדות המחברים</h2>
-            <p data-en="Short biographies of the authors, with their books in the library.">תולדות חייהם של המחברים, עם ספריהם שבספרייה.</p>
-          </div>
-          <figure class="k-shot"><img alt="תולדות המחברים" data-en-alt="Biographies" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="websites" data-title-en="Websites">
-          <div class="container">
-            <h2 data-en="Torah websites, in the app">אתרים תורניים, בתוך התוכנה</h2>
-            <p data-en="HaMichlol, Dicta, Otzar HaChochma and more, in a tab beside your books.">המכלול, דיקטה, אוצר החכמה ועוד - בלשונית לצד הספרים.</p>
-          </div>
-          <figure class="k-shot"><img alt="אתרים" data-en-alt="Websites" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-
-        <section class="k-feature" data-shot="settings" data-title-en="Settings">
-          <div class="container">
-            <h2 data-en="Made to fit you">מותאם בדיוק לכם</h2>
-            <p data-en="Themes, fonts, text size, light and dark mode, Hebrew and English, and many more settings.">ערכות נושא, גופנים, גודל טקסט, מצב בהיר וכהה, עברית ואנגלית, ועוד הגדרות רבות.</p>
-          </div>
-          <figure class="k-shot"><img alt="הגדרות" data-en-alt="Settings" loading="lazy" width="1920" height="1200" /></figure>
-        </section>
-      </div>
-
-      <section class="closing">
-        <div class="container">
-          <h2 data-en="Free, for the benefit of the public">חינם, לזיכוי הרבים</h2>
-          <p data-en="Install it, or take the portable version that runs without installing.">התקינו, או קחו את הגרסה הניידת שעובדת בלי התקנה.</p>
-          <button type="button" class="btn btn--big" data-open-download data-en="Download for free">להורדה בחינם</button>
         </div>
       </section>
     </main>
@@ -297,6 +163,20 @@
         <p data-en="The project is free and open source, for the benefit of the public.">הפרויקט חינמי ונכתב בקוד פתוח לזיכוי הרבים.</p>
       </div>
     </footer>
+
+    <!-- What users say: a thin fixed strip at the bottom, like the top bar. The anonymous
+         quotes run one after another as a ticker (script.js duplicates the track for a
+         seamless loop). -->
+    <aside class="quotes" aria-label="מה אומרים המשתמשים" data-en-aria-label="What users say">
+      <div class="quotes__track">
+        <span class="quotes__item" data-en="A real find for the Torah world — a unique tool with no substitute.">"מציאה" ותגלית לעולם התורה — כלי עזר מיוחד שאין לו תחליף.</span><span class="quotes__sep" aria-hidden="true">·</span>
+        <span class="quotes__item" data-en="Friends who know nothing about computers keep thanking me for the time and headaches it saves.">חברים שלא מבינים במחשבים לא מפסיקים להודות על הזמן וכאבי הראש שזה חוסך.</span><span class="quotes__sep" aria-hidden="true">·</span>
+        <span class="quotes__item" data-en="Saves a great deal of time and makes study and editing wonderfully efficient.">חוסך זמן רב ביותר, ומייעל את הלימוד ועבודות העריכה בצורה נפלאה.</span><span class="quotes__sep" aria-hidden="true">·</span>
+        <span class="quotes__item" data-en="Beautiful Torah in a beautiful vessel! Accessible and enlightening!">תורה נאה בכלי נאה! נגיש, ומאיר עיניים!</span><span class="quotes__sep" aria-hidden="true">·</span>
+        <span class="quotes__item" data-en="Clean and amazing, and very comfortable for study.">נקי ומדהים, ומאוד נוח ללימוד.</span><span class="quotes__sep" aria-hidden="true">·</span>
+        <span class="quotes__item" data-en="Beautiful, pleasant to look at and easy on the eyes — no words for how much I enjoy it.">יפה, נחמד למראה וטוב לעיניים — אין מילים לתאר את ההנאה.</span><span class="quotes__sep" aria-hidden="true">·</span>
+      </div>
+    </aside>
 
     <!-- Download window. Same links as index.html: the sync-download-link and sync-library-link
          workflows rewrite both pages (data-download-button and the library-parts markers). -->
@@ -353,12 +233,64 @@
       </form>
     </dialog>
 
-    <!-- Full-size picture: a click on any screenshot opens it here (kitvei.js). -->
-    <dialog class="k-zoom" id="k-zoom" aria-label="תמונה מוגדלת" data-en-aria-label="Enlarged picture">
-      <img alt="" />
+    <!-- Star request: a small friendly card, shown at once on every visit; ✕ hides it for
+         this visit only. -->
+    <aside class="star-popup" id="star-popup">
+      <button type="button" class="icon-btn star-popup__close" aria-label="סגירה" data-en-aria-label="Close">✕</button>
+      <b data-en="Help us get a digital signature">עזרו לנו לקבל חתימה דיגיטלית</b>
+      <p data-en="We are applying for a free code-signing certificate from SignPath. They check that the project is known and in real use. Here is how you can help:">אנחנו מגישים בקשה לתעודת חתימה חינמית מ-<bdi>SignPath</bdi>. שם בודקים שהפרויקט מוכר ובשימוש אמיתי. כך אפשר לעזור:</p>
+      <ul>
+        <li data-en="&lt;b&gt;A star on GitHub&lt;/b&gt;: one click on the project page (needs a free GitHub account).">
+          <b>כוכב בגיטהאב</b>: לחיצה אחת בדף הפרויקט (צריך חשבון גיטהאב חינמי).</li>
+        <li data-en="&lt;b&gt;Activity on GitHub&lt;/b&gt;: a fork, a fix, a translation, or &lt;a href='https://github.com/KleiKodesh/KleiKodeshProject/issues' target='_blank' rel='noopener'&gt;a bug report or suggestion&lt;/a&gt;.">
+          <b>פעילות בגיטהאב</b>: fork, תיקון, תרגום, או <a href="https://github.com/KleiKodesh/KleiKodeshProject/issues" target="_blank" rel="noopener">דיווח על באג או הצעה</a>.</li>
+        <li data-en="&lt;b&gt;Writing about it in public&lt;/b&gt;: an article, a blog post, a forum thread, a Reddit or Stack Overflow answer, a YouTube video.">
+          <b>כתיבה עליו במקום ציבורי</b>: מאמר, פוסט בבלוג, שרשור בפורום, תשובה ב-Reddit או Stack Overflow, סרטון ביוטיוב.</li>
+        <li data-en="&lt;b&gt;Organisations&lt;/b&gt;: a yeshiva, kollel, school or publisher that uses it can mention it on its site or write a short letter of support.">
+          <b>מוסדות</b>: ישיבה, כולל, מוסד חינוכי או הוצאה לאור שמשתמשים בו יכולים להזכיר אותו באתר שלהם או לכתוב מכתב תמיכה קצר.</li>
+      </ul>
+      <p data-en="Published something? &lt;a href='#contact' data-open-contact&gt;Send us the link&lt;/a&gt; and we will add it to the application.">פרסמתם משהו? <a href="#contact" data-open-contact>שלחו לנו קישור</a> ונצרף אותו לבקשה.</p>
+      <a class="star-popup__button" href="https://github.com/KleiKodesh/KleiKodeshProject" target="_blank" rel="noopener" data-en="⭐ Star on GitHub">⭐ כוכב בגיטהאב</a>
+    </aside>
+
+    <!-- Contact form window (Formspree), as on index.html. -->
+    <dialog class="contact-dialog" id="contact">
+      <form class="contact" action="https://formspree.io/f/mnndrdyq" method="POST">
+        <div class="contact__head">
+          <h2 data-en="Contact">צור קשר</h2>
+          <button type="button" class="icon-btn" data-close-contact aria-label="סגירה" data-en-aria-label="Close">✕</button>
+        </div>
+        <input type="hidden" name="_language" value="he" />
+        <input type="text" name="name" placeholder="שם" data-en-placeholder="Name" required />
+        <input type="email" name="email" placeholder="אימייל" data-en-placeholder="Email" required />
+        <textarea name="message" rows="5" placeholder="הודעה" data-en-placeholder="Message" required></textarea>
+        <button type="submit" class="btn" data-en="Send">שליחה</button>
+        <p class="contact__status" role="status"></p>
+      </form>
     </dialog>
 
-    <script src="script.js?v=9"></script>
-    <script src="kitvei.js?v=1"></script>
+    <!-- The slideshow's pictures, in order (hidden; script.js reads them). All 1920 x 1200 (16:10).
+         alt = title, data-desc = description, data-part = its group,
+         data-shot = file name in images/kitvei-wide/<he|en>/<light|dark>/. -->
+    <div id="slides" hidden>
+      <img data-part="study" data-shot="book-commentary" alt="ספר עם כל המפרשים" data-title-en="A book with all its commentaries" data-desc="טקסט מנוקד וברור, ולצידו רש״י, אבן עזרא ושאר המפרשים על הפסוק שאתם לומדים. קישורים, תוכן עניינים וניווט מהיר." data-desc-en="Clear vocalized text, and beside it Rashi, Ibn Ezra and the other commentaries on the verse you are reading. Links, table of contents and quick navigation." width="1920" height="1200" />
+      <img data-part="study" data-shot="search" alt="חיפוש בכל הספרייה ברגע" data-title-en="Search the whole library in a moment" data-desc="חיפוש מהיר בכל הספרים בבת אחת, עם המילים שנמצאו מודגשות, סינון לפי ספר וקטגוריה, ואפשרויות חיפוש חכמות." data-desc-en="Fast full-text search across every book at once, with the words found highlighted, filters by book and category, and smart search options." width="1920" height="1200" />
+      <img data-part="study" data-shot="catalog" alt="קטלוג הספרים" data-title-en="The book catalog" data-desc="אלפי ספרים, מסודרים לפי נושאים: תנ״ך, משנה, תלמוד, הלכה, קבלה, חסידות, מוסר ועוד." data-desc-en="Thousands of books, arranged by category: Tanakh, Mishnah, Talmud, halachah, kabbalah, chassidut, mussar and more." width="1920" height="1200" />
+      <img data-part="study" data-shot="home" alt="הכל מתחיל כאן" data-title-en="Everything starts here" data-desc="שורת חיפוש אחת לספרים, לקבצים ולאתרים. הספרים האחרונים, התאריך, הלימוד היומי וכל הכלים - בלחיצה אחת." data-desc-en="One search bar for books, files and websites. Recent books, the date, the daily learning and every tool, one click away." width="1920" height="1200" />
+      <img data-part="files" data-shot="hebrewbooks" alt="היברו-בוקס, מובנה בתוכנה" data-title-en="HebrewBooks, built in" data-desc="חיפוש בקטלוג היברו-בוקס לפי שם, מחבר ונושא, ופתיחת הספר מיד." data-desc-en="Search the HebrewBooks catalog by title, author and subject, and open the book right away." width="1920" height="1200" />
+      <img data-part="files" data-shot="pdf" alt="ספרי PDF" data-title-en="PDF books" data-desc="ספרי PDF נפתחים בתוכנה, עם חיפוש, סימון והערות." data-desc-en="PDF books open in the app, with search, marking and notes." width="1920" height="1200" />
+      <img data-part="files" data-shot="docx" alt="מסמכי וורד, במהירות" data-title-en="Word documents, fast" data-desc="פותח מסמכי וורד גדולים וקטנים, בתצוגה נקייה ונוחה לקריאה, עם הערות וחיפוש בתוך המסמך." data-desc-en="Opens Word documents, large and small, in a clean view that is easy to read, with notes and search inside the document." width="1920" height="1200" />
+      <img data-part="files" data-shot="filesearch" alt="חיפוש קבצים במחשב" data-title-en="Find files on your computer" data-desc="מציאת מסמכים לפי שם הקובץ או התיקייה: קבצי וורד, PDF ועוד, ופתיחתם ישירות בתוכנה." data-desc-en="Find documents by file or folder name: Word files, PDFs and more, and open them right in the app." width="1920" height="1200" />
+      <img data-part="files" data-shot="websites" alt="אתרים תורניים, בתוך התוכנה" data-title-en="Torah websites, in the app" data-desc="המכלול, דיקטה, אוצר החכמה ועוד - בלשונית לצד הספרים." data-desc-en="HaMichlol, Dicta, Otzar HaChochma and more, in a tab beside your books." width="1920" height="1200" />
+      <img data-part="tools" data-shot="widget-dict" alt="מילון" data-title-en="Dictionary" data-desc="פירוש מילים מכמה מילונים ומפרשים יחד, עם מילים קשורות." data-desc-en="Word meanings from several dictionaries and commentaries together, with related words." width="1920" height="1200" />
+      <img data-part="tools" data-shot="widget-calendar" alt="לוח שנה עברי" data-title-en="Hebrew calendar" data-desc="לוח שנה עברי עם זמני היום והלימוד היומי לכל יום." data-desc-en="A Hebrew calendar with the halachic times and the daily learning for every day." width="1920" height="1200" />
+      <img data-part="tools" data-shot="widget-learning" alt="הלימוד היומי" data-title-en="Daily learning" data-desc="דף יומי, משנה יומית, רמב״ם, חפץ חיים ועוד - הלימוד של היום בכל אחד, נפתח בלחיצה." data-desc-en="Daf Yomi, Mishnah Yomit, Rambam, Chafetz Chaim and more - today&#x27;s portion of each, opened with one click." width="1920" height="1200" />
+      <img data-part="tools" data-shot="widget-zmanim" alt="זמני היום" data-title-en="Zmanim" data-desc="זמני היום ההלכתיים לפי המיקום שלכם." data-desc-en="The halachic times of the day for your location." width="1920" height="1200" />
+      <img data-part="tools" data-shot="widget-ruler" alt="מידות ושיעורים" data-title-en="Halachic measures" data-desc="המרת מידות ושיעורים הלכתיים - אורך, נפח, משקל וזמן - לפי השיטות השונות." data-desc-en="Convert the halachic measures - lengths, volumes, weights and times - by the various opinions." width="1920" height="1200" />
+      <img data-part="tools" data-shot="widget-biographies" alt="תולדות המחברים" data-title-en="Who wrote it" data-desc="תולדות חייהם של המחברים, עם ספריהם שבספרייה." data-desc-en="Short biographies of the authors, with their books in the library." width="1920" height="1200" />
+      <img data-part="tools" data-shot="settings" alt="מותאם בדיוק לכם" data-title-en="Made to fit you" data-desc="ערכות נושא, גופנים, גודל טקסט, מצב בהיר וכהה, עברית ואנגלית, ועוד הגדרות רבות." data-desc-en="Themes, fonts, text size, light and dark mode, Hebrew and English, and many more settings." width="1920" height="1200" />
+    </div>
+
+    <script src="script.js?v=10"></script>
   </body>
 </html>

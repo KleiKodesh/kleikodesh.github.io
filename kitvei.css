@@ -1,91 +1,25 @@
-/* Kitvei Hakodesh page (kitvei-hakodesh.html): same look as the main site (style.css), but the
-   pictures are wide desktop-app screenshots (1280 x 800 CSS px, 16:10), shown big. */
+/* Kitvei Hakodesh page (kitvei-hakodesh.html): the main page's one-screen slideshow (style.css),
+   with wide desktop pictures (1920 x 1200, 16:10) instead of the narrow 600 x 678 panes.
+   The text column narrows and the reel takes the rest of the row. */
 
-.kitvei-page { padding-bottom: 0; }
+.kitvei-page .feature__row { grid-template-columns: minmax(320px, 430px) 1fr; gap: clamp(32px, 4vw, 64px); }
+.kitvei-page .container { max-width: 1400px; }
+.kitvei-page .shot { aspect-ratio: 16 / 10; }
+.kitvei-page .shot img { object-fit: cover; object-position: top; }
+.kitvei-page .reel { width: 100%; max-width: none; }
+.kitvei-page .reel .shot { max-width: none; }
+/* The groups have no icons: title above its words. */
+.kitvei-page .parts li { grid-template-columns: 1fr; }
 
-/* ---------- Hero: centred text, then a wide app window cycling the pictures ---------- */
-
-.k-hero { padding: 48px 0 72px; text-align: center; overflow: hidden; }
-.k-hero__logo { width: 64px; height: 64px; margin: 0 auto 16px; }
-.k-hero h1 { margin: 0; font-size: 56px; font-weight: 300; line-height: 1.1; }
-.k-hero__lead { max-width: 640px; margin: 16px auto 28px; color: var(--muted); font-size: 21px; line-height: 1.5; }
-.k-hero__actions { display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap; }
-.k-hero__secondary { font-weight: 600; }
-.k-hero .hero__note { max-width: 640px; margin: 18px auto 0; }
-
-.k-reel { width: min(1180px, calc(100vw - 32px)); margin: 48px auto 0; }
-
-/* A plain window frame around the picture, so it reads as "the program". */
-.k-window {
-  border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
-  background: var(--header);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06);
+@media (min-width: 901px) {
+  /* The picture keeps 16:10 and is never taller than the space between the top bar (48px)
+     and the quote strip (40px), so the page fits one screen like the main page. */
+  .kitvei-page .reel { width: min(100%, calc((100svh - 48px - 40px - 2 * clamp(10px, 3.5vh, 32px) - 30px) * 16 / 10)); justify-self: center; }
 }
-html.dark .k-window { box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5); }
-.k-window__bar { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-bottom: 1px solid var(--border); direction: ltr; }
-.k-window__bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--border); }
-.k-window__title { flex: 1; margin-inline-end: 47px; color: var(--muted); font-size: 12.5px; text-align: center; }
-.k-window__view { aspect-ratio: 16 / 10; background: var(--bg); }
-.k-window__view img { width: 100%; height: 100%; object-fit: cover; object-position: top; cursor: zoom-in; }
-.k-window__view img.is-entering { animation: k-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@keyframes k-in { from { opacity: 0; transform: scale(1.015); } to { opacity: 1; transform: none; } }
-
-/* Tabs under the reel: one per picture; the current one fills up while it shows. */
-.k-reel__tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 18px; }
-.k-reel__tabs button {
-  position: relative; overflow: hidden;
-  padding: 5px 14px; border: 1px solid var(--border); border-radius: 999px;
-  background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease;
-}
-.k-reel__tabs button:hover { color: var(--text); border-color: var(--muted); }
-.k-reel__tabs button.is-current { color: var(--text); border-color: var(--accent); }
-.k-reel__tabs button.is-current::after {
-  content: ""; position: absolute; inset: auto 0 0 0; height: 2px;
-  background: var(--accent); transform-origin: right; transform: scaleX(0);
-  animation: reel-fill var(--slide-ms, 6000ms) linear both;
-}
-[dir="ltr"] .k-reel__tabs button.is-current::after { transform-origin: left; }
-.k-reel.is-paused .k-reel__tabs button.is-current::after { animation-play-state: paused; }
-
-/* ---------- Features: title and words, then the picture as wide as the page allows ---------- */
-
-.k-feature { padding: 88px 0 0; text-align: center; }
-.k-feature:nth-child(even) { background: linear-gradient(var(--bg), var(--header) 40%, var(--bg)); }
-.k-feature h2 { margin: 0; font-size: 38px; font-weight: 300; line-height: 1.2; }
-.k-feature p { max-width: 620px; margin: 14px auto 0; color: var(--muted); font-size: 18px; }
-.k-shot {
-  width: min(1100px, calc(100vw - 32px)); margin: 40px auto 0;
-  border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
-  background: var(--bg); aspect-ratio: 16 / 10;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.1);
-  opacity: 0; transform: translateY(24px);
-  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.k-shot.is-visible { opacity: 1; transform: none; }
-.k-shot img { width: 100%; height: 100%; cursor: zoom-in; }
-#features { padding-bottom: 88px; }
-/* A feature whose picture is missing in this set hides itself (kitvei.js). */
-.k-feature[hidden] { display: none; }
-
-/* ---------- Zoom: the picture at full size ---------- */
-
-.k-zoom { max-width: 96vw; max-height: 96vh; padding: 0; border: 0; border-radius: 8px; background: transparent; overflow: hidden; cursor: zoom-out; }
-.k-zoom::backdrop { background: rgba(0, 0, 0, 0.75); }
-.k-zoom img { max-width: 96vw; max-height: 96vh; width: auto; height: auto; }
 
 @media (max-width: 900px) {
-  .k-hero { padding: 28px 0 48px; }
-  .k-hero h1 { font-size: 42px; }
-  .k-hero__lead { font-size: 18px; }
-  .k-reel { margin-top: 32px; }
-  .k-reel__tabs { display: none; }
-  .k-feature { padding-top: 64px; }
-  .k-feature h2 { font-size: 30px; }
-  .k-shot { margin-top: 28px; border-radius: 8px; }
+  .kitvei-page .feature__row { grid-template-columns: 1fr; }
+  .kitvei-page .reel { width: 100%; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .k-shot { opacity: 1; transform: none; transition: none; }
-  .k-window__view img.is-entering { animation: none; }
-}
+.kitvei-page .parts { display: grid; grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 900px) { .kitvei-page .parts { grid-template-columns: repeat(3, auto); justify-content: center; } }

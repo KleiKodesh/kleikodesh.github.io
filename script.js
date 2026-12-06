@@ -1,4 +1,4 @@
-// The site script (index.html).
+// The site script (index.html, kitvei-hakodesh.html).
 // The saved theme is applied by a tiny inline script in each page's <head> (no flash);
 // this file only wires the buttons.
 
@@ -121,11 +121,14 @@ if (mainDownload) {
     let current = -1;
     let timer = null;
 
-    // Every picture exists per language and theme: images/shots/<he|en>/<light|dark>/<name>.png.
+    // Every picture exists per language and theme: <dir>/<he|en>/<light|dark>/<name>.<ext>;
+    // images/shots and png unless the reel names others (data-shot-dir / data-shot-ext).
+    const shotDir = reel.dataset.shotDir || 'images/shots';
+    const shotExt = reel.dataset.shotExt || 'png';
     function shotSrc(picture) {
         const lang = root.lang.startsWith('en') ? 'en' : 'he';
         const theme = root.classList.contains('dark') ? 'dark' : 'light';
-        return `images/shots/${lang}/${theme}/${picture.dataset.shot}.png`;
+        return `${shotDir}/${lang}/${theme}/${picture.dataset.shot}.${shotExt}`;
     }
 
     // The theme or language toggle flips <html class="dark"> / lang: show the matching
