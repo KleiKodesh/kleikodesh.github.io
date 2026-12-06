@@ -27,7 +27,7 @@ concurrency:
 jobs:
   shoot:
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v4
@@ -54,17 +54,19 @@ jobs:
           for u in $urls; do curl -sSL --retry 5 "$u"; done | zstd -d -q -o "$dest/seforim.db"
           echo "library $tag"; ls -l "$dest"
 
-      # Something to find in the file-search picture: a few study files in Documents.
+      # Something to find in the file-search and personal-area pictures: study files in Documents.
       - name: Sample documents
         run: |
           docs="$USERPROFILE/Documents/שיעורים"; mkdir -p "$docs/תשפ״ז"
+          arts="$USERPROFILE/Documents/מאמרים"; mkdir -p "$arts"
           src=app/KitveiHakodesh/FastDocView/samples/dor-hamelaktim-shabbat.docx
           for n in "שיעור פרשת בראשית" "שיעור פרשת נח" "שיעור פרשת לך לך" "שיעור הלכות שבת - בורר" "שיעור הלכות שבת - בישול" \
-                   "שיעור גמרא ברכות דף ב" "שיעור גמרא ברכות דף ג" "שיעור עיון - קריאת שמע" "שיעור מוסר - שערי תשובה"; do
+                   "שיעור הלכות שבת - הוצאה" "שיעור עיון - קריאת שמע" "שיעור מוסר - שערי תשובה"; do
             cp "$src" "$docs/$n.docx"
           done
           for n in "שיעור חנוכה - נר איש וביתו" "שיעור ראש חודש טבת" "שיעור פרשת וישב"; do cp "$src" "$docs/תשפ״ז/$n.docx"; done
-          ls -R "$docs"
+          for n in "מאמר - כבוד שבת" "מאמר - עונג שבת" "קונטרס ל״ט מלאכות"; do cp "$src" "$arts/$n.docx"; done
+          ls -R "$docs" "$arts"
 
       - name: npm ci
         working-directory: app/KitveiHakodesh/vue-frontend

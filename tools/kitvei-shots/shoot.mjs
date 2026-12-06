@@ -50,6 +50,41 @@ function widgetTitle(lang, id) {
   } catch { return id }
 }
 
+// Any UI string as the app shows it: L(lang, 'fastDocView', 'toc').
+function L(lang, file, key) {
+  try {
+    let v = JSON.parse(fs.readFileSync(path.join('src', 'i18n', 'locales', lang, `${file}.json`), 'utf8'))
+    for (const k of key.split('.')) v = v?.[k]
+    return typeof v === 'string' ? v : key
+  } catch { return key }
+}
+
+// HebrewBooks is not shown on the site: every entry that names it (home tile, menu, settings
+// section, website card, toolbar button) is hidden before a picture is taken.
+async function scrub(p) {
+  await p.evaluate(() => {
+    const re = /היברו|hebrew\s*books/i
+    const hits = new Set()
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    while (w.nextNode()) if (re.test(w.currentNode.nodeValue)) hits.add(w.currentNode.parentElement)
+    for (const e of document.querySelectorAll('[title],[aria-label],img[alt]'))
+      if (re.test(e.getAttribute('title') || '') || re.test(e.getAttribute('aria-label') || '') || re.test(e.getAttribute('alt') || '')) hits.add(e)
+    for (const e of hits) {
+      if (!e || e === document.body) continue
+      const box = e.closest('li, a, button, tr, label, [role="menuitem"], [role="option"], [role="tab"], [role="listitem"], [class*="item"], [class*="tile"], [class*="card"], [class*="row"]') || e
+      box.style.setProperty('display', 'none', 'important')
+    }
+  }).catch(() => {})
+}
+
+// Pinia stores by id (the dev hook exposes only a few).
+const storeCall = (p, id, fn, ...args) => p.evaluate(([id, fn, args]) => {
+  const pinia = document.querySelector('#app').__vue_app__.config.globalProperties.$pinia
+  const s = pinia._s.get(id)
+  if (!s) throw new Error(`no store ${id}`)
+  return s[fn](...args)
+}, [id, fn, args])
+
 // A real-looking PDF book for the PDF viewer picture: the first chapters of the open book
 // (from the library, through the app's own service), typeset by Chromium. HebrewBooks will not
 // serve downloads to CI machines.
@@ -113,6 +148,7 @@ for (const set of sets) {
   const snap = async (name) => {
     await sleep(1200) // transitions, fonts, lazy pictures
     await page.mouse.move(VIEW.width - 2, VIEW.height - 2) // no hover leftovers
+    await scrub(page)
     await page.screenshot({ path: path.join(dir, `${name}.png`) })
     made++
     log(`  shot ${set}/${name}`)
@@ -124,6 +160,13 @@ for (const set of sets) {
       try { await page.screenshot({ path: path.join(dir, `_failed-${name}.png`) }) } catch { /* ignore */ }
     }
   }
+
+  const docs = path.join(process.env.USERPROFILE || '', 'Documents')
+  const lessons = path.join(docs, 'שיעורים'), articles = path.join(docs, 'מאמרים')
+
+  // The folder index of the personal area starts building now; it is ready by its pictures.
+  if (set === sets[0]) await page.evaluate(([a, b]) => Promise.all([a, b].map((folder) => window.__khTest.serviceCall('userSpaceFolderIndexAdd', { folder }))), [lessons, articles])
+    .then(() => log('  folder indexes added')).catch((e) => log(`  folder index add failed: ${e.message}`))
 
   await shot('catalog', async () => {
     await openTab({ route: '/books', title: '' })
@@ -163,26 +206,6 @@ for (const set of sets) {
     await sleep(4000)
   })
 
-  await shot('search', async () => {
-    await openTab({ route: '/search', title: '' })
-    await sleep(2000)
-    const input = page.locator('input:visible').first()
-    await input.click()
-    await input.fill('ואהבת לרעך כמוך')
-    await page.keyboard.press('Enter')
-    // A first search may build the index: give it time.
-    await waitFor('search results', () => page.evaluate(() => document.querySelectorAll('mark, .highlight, em').length > 3), 25 * 60_000, 5000)
-  })
-
-  await shot('hebrewbooks', async () => {
-    await openTab({ route: '/hebrewbooks', title: '' })
-    await sleep(3000)
-    const input = page.locator('input:visible').first()
-    await input.fill('שולחן ערוך')
-    await page.keyboard.press('Enter')
-    await sleep(6000)
-  })
-
   // A real book in the PDF viewer: the sample PDF typeset from the library (makeSamplePdf).
   await shot('pdf', async () => {
     if (!samplePdf) throw new Error('no sample PDF')
@@ -190,6 +213,27 @@ for (const set of sets) {
     if (!id) throw new Error('openLocalFile gave no tab')
     await waitFor('pdf drawn', () => page.evaluate(() => [...document.querySelectorAll('.pdfViewer .page canvas')].some((c) => c.width > 0)), 90_000, 1000)
     await sleep(4000)
+  })
+
+  // Hebrew search inside the PDF (Ctrl+F): the hits marked on the page.
+  await shot('pdf-search', async () => {
+    await page.locator('.pdfViewer').first().click({ position: { x: 300, y: 300 } }).catch(() => {})
+    await page.keyboard.press('Control+f')
+    await sleep(1000)
+    await page.keyboard.type('אלהים')
+    await page.keyboard.press('Enter')
+    await waitFor('pdf hits', () => page.evaluate(() => document.querySelectorAll('.textLayer .highlight').length > 0), 30_000, 500)
+    await sleep(2000)
+  })
+
+  // A Word document in FastDocView, with its table of contents.
+  if (docx) await shot('docx', async () => {
+    const name = path.basename(docx)
+    await openTab({ route: '/fast-doc-view', title: name, localFileName: name, localFilePath: docx })
+    await waitFor('docx shown', () => page.evaluate(() => document.querySelector('.fast-doc-view-main, .fast-doc-view-scroller') !== null), 90_000)
+    await sleep(5000)
+    await page.locator(`[title="${L(lang, 'fastDocView', 'toc')}"]`).first().click({ timeout: 5000 }).catch((e) => log(`  toc: ${e.message}`))
+    await sleep(3000)
   })
 
   await shot('filesearch', async () => {
@@ -200,41 +244,137 @@ for (const set of sets) {
     await sleep(8000)
   })
 
-  await shot('websites', async () => {
-    await openTab({ route: '/websites', title: '' })
+  // The personal area: two study folders on the computer and two library categories.
+  await shot('userspace', async () => {
+    await openTab({ route: '/user-space', title: '' })
+    await sleep(3000)
+    for (const f of [lessons, articles]) await storeCall(page, 'userSpace', 'addComputerFolder', f).catch((e) => log(`  add folder: ${e.message}`))
+    const top = await page.evaluate(() => window.__khTest.serviceCall('getCategoryContents', { categoryId: null })).catch(() => null)
+    for (const re of [/^תנ/, /^הלכה/]) {
+      const c = top?.folders?.find((x) => re.test(x.title ?? ''))
+      if (c) await storeCall(page, 'userSpace', 'addCatalogCategory', c.id, c.title).catch((e) => log(`  add category: ${e.message}`))
+    }
     await sleep(4000)
   })
 
-  const widget = async (id, after) => {
-    await openTab({ route: '/widget', title: widgetTitle(lang, id), widgetId: id })
-    await sleep(4000)
-    if (after) await after()
-  }
-  await shot('widget-dict', () => widget('dict', async () => {
-    const input = page.locator('.dict-search-input:visible').first()
-    await input.fill('חסד')
+  // Searching the personal area: its books and, through the folder index, inside its own files.
+  const userSpaceSearch = async () => {
+    await openTab({ route: '/user-space-search', title: '' })
+    await sleep(3000)
+    const input = page.locator('input:visible').first()
+    await input.click()
+    await input.fill('שבת')
     await page.keyboard.press('Enter')
-    await sleep(5000)
-  }))
-  await shot('widget-calendar', () => widget('calendar'))
-  await shot('widget-ruler', () => widget('ruler', async () => {
-    const ok = page.getByText(lang === 'he' ? 'הבנתי, המשך' : /understand|continue/i).first()
-    if (await ok.isVisible().catch(() => false)) { await ok.click(); await sleep(1500) }
-  }))
-  await shot('widget-biographies', () => widget('biographies'))
-  await shot('widget-learning', () => widget('learning'))
-  await shot('widget-zmanim', () => widget('zmanim'))
+    await sleep(10_000)
+  }
+  await shot('userspace-search', userSpaceSearch)
 
-  if (docx) await shot('docx', async () => {
-    const name = path.basename(docx)
-    await openTab({ route: '/fast-doc-view', title: name, localFileName: name, localFilePath: docx })
-    await waitFor('docx shown', () => page.evaluate(() => document.querySelector('.fast-doc-view-main, .fast-doc-view-scroller') !== null), 90_000)
-    await sleep(8000) // the cover page, drawn
+  // The folder indexes, in the search options' "index management" tab.
+  await shot('indexes', async () => {
+    if (only && !only.includes('userspace-search')) await userSpaceSearch()
+    await page.locator(`[title="${L(lang, 'fullTextSearch', 'bar.searchOptions')}"]`).first().click({ timeout: 10_000 })
+    await sleep(1000)
+    await page.getByText(L(lang, 'userSpace', 'folderIndex.tabIndexes'), { exact: true }).first().click({ timeout: 10_000 })
+    await sleep(3000)
   })
+
+  // Widgets: each in its own window at its real size (440 x 560), grouped over the app window.
+  const widgetShots = async (ids) => {
+    await openTab({ route: '/', title: '' })
+    await sleep(3000)
+    await scrub(page)
+    const bg = (await page.screenshot()).toString('base64')
+    const pics = []
+    for (const id of ids) {
+      const [popup] = await Promise.all([
+        context.waitForEvent('page', { timeout: 20_000 }),
+        storeCall(page, 'widgetWindows', 'open', id),
+      ])
+      try {
+        await popup.setViewportSize({ width: 440, height: 560 })
+        await sleep(4000)
+        if (id === 'dict') {
+          const input = popup.locator('.dict-search-input').first()
+          await input.fill('חסד')
+          await input.press('Enter')
+          await sleep(5000)
+        }
+        if (id === 'ruler') {
+          const ok = popup.getByText(lang === 'he' ? 'הבנתי, המשך' : /understand|continue/i).first()
+          if (await ok.isVisible().catch(() => false)) { await ok.click(); await sleep(1500) }
+        }
+        await popup.mouse.move(438, 558)
+        await scrub(popup)
+        pics.push({ id, title: widgetTitle(lang, id), png: (await popup.screenshot()).toString('base64') })
+      } finally {
+        await storeCall(page, 'widgetWindows', 'close', id).catch(() => {})
+        await popup.close().catch(() => {})
+      }
+    }
+    const dark = mode === 'dark', rtl = lang === 'he'
+    const spots = [{ x: 24, y: 70 }, { x: 420, y: 150 }, { x: 816, y: 100 }]
+    const frames = pics.map((p, i) => {
+      const s = spots[rtl ? spots.length - 1 - i : i]
+      return `<div class="win" style="left:${s.x}px;top:${s.y}px;z-index:${i === 1 ? 3 : 1}">
+        <div class="bar"><span class="t">${p.title}</span><span class="c">&#xE921;&nbsp;&nbsp;&nbsp;&nbsp;&#xE922;&nbsp;&nbsp;&nbsp;&nbsp;&#xE8BB;</span></div>
+        <img src="data:image/png;base64,${p.png}"></div>`
+    }).join('')
+    const comp = await context.newPage()
+    await comp.setContent(`<!doctype html><html dir="${rtl ? 'rtl' : 'ltr'}"><head><style>
+      html, body { margin: 0; width: ${VIEW.width}px; height: ${VIEW.height}px; overflow: hidden; font-family: 'Segoe UI', sans-serif; }
+      .bg { position: absolute; inset: 0; width: 100%; height: 100%; filter: brightness(${dark ? 0.7 : 0.88}); }
+      .win { position: absolute; width: 440px; border: 1px solid ${dark ? '#3a3a3a' : '#c8c8c8'}; border-radius: 8px; overflow: hidden;
+        box-shadow: 0 18px 50px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.2); background: ${dark ? '#202020' : '#fff'}; }
+      .bar { height: 32px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12px;
+        background: ${dark ? '#2b2b2b' : '#f3f3f3'}; color: ${dark ? '#eee' : '#1a1a1a'}; }
+      .c { font-family: 'Segoe Fluent Icons', 'Segoe MDL2 Assets'; font-size: 10px; direction: ltr; opacity: .8; }
+      .win img { display: block; width: 440px; height: 560px; }
+    </style></head><body><img class="bg" src="data:image/png;base64,${bg}">${frames}</body></html>`, { waitUntil: 'load' })
+    await sleep(500)
+    return comp
+  }
+  for (const [name, ids] of [['widgets-study', ['dict', 'calendar', 'zmanim']], ['widgets-tools', ['learning', 'ruler', 'biographies']]]) {
+    if (only && !only.includes(name)) continue
+    try {
+      const comp = await widgetShots(ids)
+      await comp.screenshot({ path: path.join(dir, `${name}.png`) })
+      await comp.close()
+      made++
+      log(`  shot ${set}/${name}`)
+    } catch (e) { log(`  FAIL ${name}: ${e.message}`) }
+  }
 
   await shot('settings', async () => {
     await openTab({ route: '/settings', title: '' })
     await sleep(3000)
+  })
+
+  // The library search last: the library index builds in the background from the start, and the
+  // picture waits for it, so the results are complete (no "partial results" bar).
+  const partial = [L(lang, 'fullTextSearch', 'overlay.partial'), 'חלקיות', 'Partial search results']
+  await shot('search', async () => {
+    await openTab({ route: '/search', title: '' })
+    await sleep(2000)
+    const input = page.locator('input:visible').first()
+    await input.click()
+    await input.fill('ואהבת לרעך כמוך')
+    await page.keyboard.press('Enter')
+    await waitFor('search results', () => page.evaluate(() => document.querySelectorAll('mark, .highlight, em').length > 3), 25 * 60_000, 5000)
+    const isPartial = () => page.evaluate((ps) => ps.some((p) => document.body.innerText.includes(p)), partial)
+    if (await isPartial()) {
+      log('  waiting for the library index')
+      await waitFor('index complete', async () => !(await isPartial()), 90 * 60_000, 15_000).catch((e) => log(`  ${e.message}`))
+      await input.click()
+      await page.keyboard.press('Enter')   // search again over the whole index
+      await waitFor('search results', () => page.evaluate(() => document.querySelectorAll('mark, .highlight, em').length > 3), 10 * 60_000, 3000)
+    }
+    await sleep(3000)
+  })
+
+  // The smart search's options: prefixes, grammar, spelling variants, inflections, synonyms...
+  await shot('search-options', async () => {
+    await page.locator(`[title="${L(lang, 'fullTextSearch', 'bar.searchOptions')}"]`).first().click({ timeout: 10_000 })
+    await sleep(2000)
   })
 
   // Home last: by now it lists the books and files just opened.
