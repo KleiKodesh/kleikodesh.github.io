@@ -24,7 +24,7 @@ systemDark.addEventListener('change', e => {
 // sets lang/dir in the <head> before the first paint; the texts are swapped here.
 const isEnglish = () => root.lang === 'en';
 const t = (he, en) => (isEnglish() ? en : he);
-const TRANSLATED_ATTRIBUTES = ['title', 'aria-label', 'placeholder'];
+const TRANSLATED_ATTRIBUTES = ['title', 'aria-label', 'placeholder', 'alt'];
 
 function applyLanguage(english) {
     root.lang = english ? 'en' : 'he';

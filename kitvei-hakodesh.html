@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="כתבי הקודש: תוכנת ספרייה תורנית חינמית למחשב - תנ״ך, מפרשים ופוסקים, חיפוש מהיר בכל הספרים, היברו-בוקס, מילון, לוח שנה, מציג מסמכים ו-PDF. | Kitvei Hakodesh: a free Torah library app for Windows."
+    />
+    <meta
+      name="keywords"
+      content="כתבי הקודש, תוכנת כתבי הקודש, ספרייה תורנית, חיפוש בספרים, היברו-בוקס, מילון, לוח שנה עברי, אוצריא, זית, Kitvei Hakodesh, Torah library, Jewish books software"
+    />
+    <meta name="author" content="פרויקט כלי קודש | Klei Kodesh Project" />
+    <title data-en="Kitvei Hakodesh - a free Torah library for your computer">כתבי הקודש - ספרייה תורנית חינמית למחשב</title>
+    <link rel="icon" href="images/kitvei-logo.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://kleikodesh.github.io/kitvei-hakodesh.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://kleikodesh.github.io/kitvei-hakodesh.html" />
+    <meta property="og:title" content="כתבי הקודש - ספרייה תורנית חינמית למחשב" />
+    <meta property="og:description" content="תנ״ך, מפרשים ופוסקים, חיפוש מהיר בכל הספרים, היברו-בוקס, מילון ולוח שנה. חינם." />
+    <meta property="og:image" content="https://kleikodesh.github.io/images/kitvei-wide/he/light/book-commentary.webp" />
+    <meta property="og:locale" content="he_IL" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "כתבי הקודש",
+        "alternateName": ["Kitvei Hakodesh", "תוכנת כתבי הקודש"],
+        "description": "ספרייה תורנית שלמה: תנ״ך, מפרשים ופוסקים, עם חיפוש בכל הטקסט, היברו-בוקס, מילון ולוח שנה. כתוכנה עצמאית וכחלונית בתוך וורד.",
+        "applicationCategory": "ReferenceApplication",
+        "operatingSystem": "Windows",
+        "inLanguage": ["he", "en"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "ILS" },
+        "image": "https://kleikodesh.github.io/images/kitvei-wide/he/light/book-commentary.webp",
+        "url": "https://kleikodesh.github.io/kitvei-hakodesh.html"
+      }
+    </script>
+    <script>
+      try {
+        var theme = localStorage.getItem("theme");
+        if (theme === "dark" || (!theme && matchMedia("(prefers-color-scheme: dark)").matches))
+          document.documentElement.classList.add("dark");
+        var lang = localStorage.getItem("lang");
+        if (!lang) {
+          var first = ((navigator.languages && navigator.languages[0]) || navigator.language || "he").toLowerCase();
+          lang = first.indexOf("he") === 0 || first.indexOf("iw") === 0 ? "he" : "en";
+        }
+        if (lang === "en") {
+          document.documentElement.lang = "en";
+          document.documentElement.dir = "ltr";
+        }
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="kitvei.css?v=1" />
+  </head>
+  <body class="kitvei-page">
+    <header class="topbar">
+      <div class="topbar__row">
+        <a class="brand" href="kitvei-hakodesh.html">
+          <img src="images/kitvei-logo.svg" alt="" width="28" height="28" />
+          <span data-en="Kitvei Hakodesh">כתבי הקודש</span>
+        </a>
+        <ul class="nav" id="nav">
+          <li><a href="#features" data-en="Features">תכונות</a></li>
+          <li><a href="#download" data-en="Download">הורדה</a></li>
+          <li><a href="index.html" data-en="Klei Kodesh for Word">כלי קודש לוורד</a></li>
+          <li><a href="#contact" data-open-contact data-en="Contact">צור קשר</a></li>
+          <li class="nav__mobile"><a href="https://github.com/KleiKodesh/KleiKodeshProject" target="_blank" rel="noopener">GitHub</a></li>
+          <li class="nav__mobile"><a href="https://forum.otzaria.org/category/27" target="_blank" rel="noopener" data-en="Otzaria forum">פורום אוצריא</a></li>
+        </ul>
+        <div class="topbar__end">
+          <button class="icon-btn lang-btn" id="langToggle" type="button" title="English" aria-label="English" data-en-title="עברית" data-en-aria-label="עברית"><span data-en="עב">EN</span></button>
+          <button class="icon-btn" id="themeToggle" type="button" title="מצב כהה / בהיר" aria-label="מצב כהה / בהיר" data-en-title="Dark / light mode" data-en-aria-label="Dark / light mode">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2S2 6.477 2 12s4.477 10 10 10m0-1.5v-17a8.5 8.5 0 0 1 0 17" />
+            </svg>
+          </button>
+          <div class="topbar__icons">
+            <a class="icon-btn" href="https://github.com/KleiKodesh/KleiKodeshProject" target="_blank" rel="noopener" title="הקוד בגיטהאב" data-en-title="Code on GitHub" aria-label="GitHub">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
+              </svg>
+            </a>
+            <a class="icon-btn" href="https://forum.otzaria.org/category/27" target="_blank" rel="noopener" title="קטגוריית כלי קודש בפורום אוצריא" data-en-title="Klei Kodesh on the Otzaria forum" aria-label="Otzaria Forum">
+              <img src="otzaria-icon.png" alt="" width="20" height="20" />
+            </a>
+          </div>
+          <button class="icon-btn menu-btn" id="menuToggle" type="button" aria-label="תפריט" data-en-aria-label="Menu" aria-expanded="false" aria-controls="nav">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M3 6h18M3 12h18M3 18h18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero: the name, the download, and a wide reel of the app (kitvei.js). -->
+      <section class="k-hero" id="download">
+        <div class="container k-hero__text">
+          <img class="k-hero__logo" src="images/kitvei-logo.svg" alt="" width="64" height="64" />
+          <h1 data-en="Kitvei Hakodesh">כתבי הקודש</h1>
+          <p class="k-hero__lead" data-en="A complete Torah library on your computer: Tanakh, commentaries and halachic works, with fast search across every book. Free.">ספרייה תורנית שלמה במחשב: תנ״ך, מפרשים ופוסקים, עם חיפוש מהיר בכל הספרים. בחינם.</p>
+          <div class="k-hero__actions">
+            <button type="button" class="btn btn--big" data-open-download data-en="Download for free">להורדה בחינם</button>
+            <a class="k-hero__secondary" href="#features" data-en="See what it can do ↓">מה התוכנה יודעת ↓</a>
+          </div>
+          <p class="hero__note" data-en="Windows 10/11. Works with the &lt;a href='https://www.otzaria.org' target='_blank' rel='noopener'&gt;Otzaria&lt;/a&gt; and &lt;a href='https://zayitapp.com' target='_blank' rel='noopener'&gt;Zayit&lt;/a&gt; libraries, or on its own. Also available as a pane inside Word.">Windows 10/11. עובד עם מאגרי הספרים של <a href="https://www.otzaria.org" target="_blank" rel="noopener">אוצריא</a> ו<a href="https://zayitapp.com" target="_blank" rel="noopener">זית</a>, או באופן עצמאי. זמין גם כחלונית בתוך וורד.</p>
+        </div>
+        <div class="k-reel" data-k-reel>
+          <div class="k-window">
+            <div class="k-window__bar" aria-hidden="true"><i></i><i></i><i></i><span class="k-window__title"></span></div>
+            <div class="k-window__view"><img alt="" width="1920" height="1200" /></div>
+          </div>
+          <div class="k-reel__tabs" role="tablist"></div>
+        </div>
+      </section>
+
+      <!-- Every feature: a title, a few words, and one big picture. data-shot = the picture's
+           name in images/kitvei-wide/<he|en>/<light|dark>/ (kitvei.js picks the set; the
+           kitvei-screenshots workflow makes them). data-reel = also shown in the hero reel. -->
+      <div id="features">
+        <section class="k-feature" data-shot="home" data-title-en="Home">
+          <div class="container">
+            <h2 data-en="Everything starts here">הכל מתחיל כאן</h2>
+            <p data-en="One search bar for books, files and websites. Recent books, the date, the daily learning and every tool, one click away.">שורת חיפוש אחת לספרים, לקבצים ולאתרים. הספרים האחרונים, התאריך, הלימוד היומי וכל הכלים - בלחיצה אחת.</p>
+          </div>
+          <figure class="k-shot"><img alt="מסך הבית" data-en-alt="The home screen" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="book-commentary" data-reel data-title-en="Reading">
+          <div class="container">
+            <h2 data-en="A book with all its commentaries">ספר עם כל המפרשים</h2>
+            <p data-en="Clear vocalized text, and beside it Rashi, Ibn Ezra and the other commentaries on the verse you are reading. Links, table of contents and quick navigation.">טקסט מנוקד וברור, ולצידו רש״י, אבן עזרא ושאר המפרשים על הפסוק שאתם לומדים. קישורים, תוכן עניינים וניווט מהיר.</p>
+          </div>
+          <figure class="k-shot"><img alt="עיון בספר עם מפרשים" data-en-alt="Reading a book with commentaries" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="search" data-reel data-title-en="Search">
+          <div class="container">
+            <h2 data-en="Search the whole library in a moment">חיפוש בכל הספרייה ברגע</h2>
+            <p data-en="Fast full-text search across every book at once, with the words found highlighted, filters by book and category, and smart search options.">חיפוש מהיר בכל הספרים בבת אחת, עם המילים שנמצאו מודגשות, סינון לפי ספר וקטגוריה, ואפשרויות חיפוש חכמות.</p>
+          </div>
+          <figure class="k-shot"><img alt="חיפוש בכל הספרייה" data-en-alt="Searching the whole library" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="catalog" data-title-en="Catalog">
+          <div class="container">
+            <h2 data-en="The book catalog">קטלוג הספרים</h2>
+            <p data-en="Thousands of books, arranged by category: Tanakh, Mishnah, Talmud, halachah, kabbalah, chassidut, mussar and more.">אלפי ספרים, מסודרים לפי נושאים: תנ״ך, משנה, תלמוד, הלכה, קבלה, חסידות, מוסר ועוד.</p>
+          </div>
+          <figure class="k-shot"><img alt="קטלוג הספרים" data-en-alt="The book catalog" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="hebrewbooks" data-reel data-title-en="HebrewBooks">
+          <div class="container">
+            <h2 data-en="HebrewBooks, built in">היברו-בוקס, מובנה בתוכנה</h2>
+            <p data-en="Search the HebrewBooks catalog by title, author and subject, and open the book right away.">חיפוש בקטלוג היברו-בוקס לפי שם, מחבר ונושא, ופתיחת הספר מיד.</p>
+          </div>
+          <figure class="k-shot"><img alt="היברו-בוקס" data-en-alt="HebrewBooks" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="pdf" data-title-en="PDF">
+          <div class="container">
+            <h2 data-en="PDF books">ספרי PDF</h2>
+            <p data-en="PDF books open in the app, with search, marking and notes.">ספרי PDF נפתחים בתוכנה, עם חיפוש, סימון והערות.</p>
+          </div>
+          <figure class="k-shot"><img alt="מציג PDF" data-en-alt="The PDF viewer" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="docx" data-reel data-title-en="Documents">
+          <div class="container">
+            <h2 data-en="Word documents, fast">מסמכי וורד, במהירות</h2>
+            <p data-en="Opens Word documents, large and small, in a clean view that is easy to read, with notes and search inside the document.">פותח מסמכי וורד גדולים וקטנים, בתצוגה נקייה ונוחה לקריאה, עם הערות וחיפוש בתוך המסמך.</p>
+          </div>
+          <figure class="k-shot"><img alt="מציג מסמכים" data-en-alt="The document viewer" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="filesearch" data-title-en="File search">
+          <div class="container">
+            <h2 data-en="Find files on your computer">חיפוש קבצים במחשב</h2>
+            <p data-en="Find documents by file or folder name: Word files, PDFs and more, and open them right in the app.">מציאת מסמכים לפי שם הקובץ או התיקייה: קבצי וורד, PDF ועוד, ופתיחתם ישירות בתוכנה.</p>
+          </div>
+          <figure class="k-shot"><img alt="חיפוש קבצים" data-en-alt="File search" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="widget-dict" data-reel data-title-en="Dictionary">
+          <div class="container">
+            <h2 data-en="Dictionary">מילון</h2>
+            <p data-en="Word meanings from several dictionaries and commentaries together, with related words.">פירוש מילים מכמה מילונים ומפרשים יחד, עם מילים קשורות.</p>
+          </div>
+          <figure class="k-shot"><img alt="מילון" data-en-alt="Dictionary" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="widget-calendar" data-reel data-title-en="Calendar">
+          <div class="container">
+            <h2 data-en="Hebrew calendar">לוח שנה עברי</h2>
+            <p data-en="A Hebrew calendar with the halachic times and the daily learning for every day.">לוח שנה עברי עם זמני היום והלימוד היומי לכל יום.</p>
+          </div>
+          <figure class="k-shot"><img alt="לוח שנה" data-en-alt="Calendar" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="widget-learning" data-title-en="Daily learning">
+          <div class="container">
+            <h2 data-en="Daily learning">הלימוד היומי</h2>
+            <p data-en="Daf Yomi, Mishnah Yomit, Rambam, Chafetz Chaim and more - today's portion of each, opened with one click.">דף יומי, משנה יומית, רמב״ם, חפץ חיים ועוד - הלימוד של היום בכל אחד, נפתח בלחיצה.</p>
+          </div>
+          <figure class="k-shot"><img alt="לימוד יומי" data-en-alt="Daily learning" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="widget-zmanim" data-title-en="Zmanim">
+          <div class="container">
+            <h2 data-en="Zmanim">זמני היום</h2>
+            <p data-en="The halachic times of the day for your location.">זמני היום ההלכתיים לפי המיקום שלכם.</p>
+          </div>
+          <figure class="k-shot"><img alt="זמני היום" data-en-alt="Zmanim" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="widget-ruler" data-title-en="Halachic measures">
+          <div class="container">
+            <h2 data-en="Halachic measures">מידות ושיעורים</h2>
+            <p data-en="Convert the halachic measures - lengths, volumes, weights and times - by the various opinions.">המרת מידות ושיעורים הלכתיים - אורך, נפח, משקל וזמן - לפי השיטות השונות.</p>
+          </div>
+          <figure class="k-shot"><img alt="מידות ושיעורים" data-en-alt="Halachic measures" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="widget-biographies" data-title-en="Biographies">
+          <div class="container">
+            <h2 data-en="Who wrote it">תולדות המחברים</h2>
+            <p data-en="Short biographies of the authors, with their books in the library.">תולדות חייהם של המחברים, עם ספריהם שבספרייה.</p>
+          </div>
+          <figure class="k-shot"><img alt="תולדות המחברים" data-en-alt="Biographies" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="websites" data-title-en="Websites">
+          <div class="container">
+            <h2 data-en="Torah websites, in the app">אתרים תורניים, בתוך התוכנה</h2>
+            <p data-en="HaMichlol, Dicta, Otzar HaChochma and more, in a tab beside your books.">המכלול, דיקטה, אוצר החכמה ועוד - בלשונית לצד הספרים.</p>
+          </div>
+          <figure class="k-shot"><img alt="אתרים" data-en-alt="Websites" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+
+        <section class="k-feature" data-shot="settings" data-title-en="Settings">
+          <div class="container">
+            <h2 data-en="Made to fit you">מותאם בדיוק לכם</h2>
+            <p data-en="Themes, fonts, text size, light and dark mode, Hebrew and English, and many more settings.">ערכות נושא, גופנים, גודל טקסט, מצב בהיר וכהה, עברית ואנגלית, ועוד הגדרות רבות.</p>
+          </div>
+          <figure class="k-shot"><img alt="הגדרות" data-en-alt="Settings" loading="lazy" width="1920" height="1200" /></figure>
+        </section>
+      </div>
+
+      <section class="closing">
+        <div class="container">
+          <h2 data-en="Free, for the benefit of the public">חינם, לזיכוי הרבים</h2>
+          <p data-en="Install it, or take the portable version that runs without installing.">התקינו, או קחו את הגרסה הניידת שעובדת בלי התקנה.</p>
+          <button type="button" class="btn btn--big" data-open-download data-en="Download for free">להורדה בחינם</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer__cols">
+          <div>
+            <h2 data-en="The project">הפרויקט</h2>
+            <ul>
+              <li><a href="index.html" data-en="Klei Kodesh - Word add-in">כלי קודש - תוסף לוורד</a></li>
+              <li><a href="https://github.com/KleiKodesh/KleiKodeshProject" target="_blank" rel="noopener" data-en="Source code on GitHub">הקוד בגיטהאב</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2 data-en="Related projects">פרויקטים קשורים</h2>
+            <ul>
+              <li><a href="https://www.otzaria.org" target="_blank" rel="noopener" data-en="Otzaria">אוצריא</a></li>
+              <li><a href="https://zayitapp.com" target="_blank" rel="noopener" data-en="Zayit">זית</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2 data-en="Support the project">תמיכה בפרויקט</h2>
+            <ul>
+              <li><a href="https://github.com/KleiKodesh/KleiKodeshProject" target="_blank" rel="noopener" data-en="★ Star us on GitHub">★ סמנו כוכב בגיטהאב</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2 data-en="Contact">צור קשר</h2>
+            <ul>
+              <li><a href="#contact" data-open-contact data-en="Send a message">שליחת הודעה</a></li>
+              <li><a href="https://github.com/KleiKodesh/KleiKodeshProject/issues" target="_blank" rel="noopener" data-en="Report a bug">דיווח על באג</a></li>
+              <li><a href="https://forum.otzaria.org/category/27" target="_blank" rel="noopener" data-en="Otzaria forum">פורום אוצריא</a></li>
+            </ul>
+          </div>
+        </div>
+        <p data-en="The project is free and open source, for the benefit of the public.">הפרויקט חינמי ונכתב בקוד פתוח לזיכוי הרבים.</p>
+      </div>
+    </footer>
+
+    <!-- Download window. Same links as index.html: the sync-download-link and sync-library-link
+         workflows rewrite both pages (data-download-button and the library-parts markers). -->
+    <dialog class="contact-dialog download-dialog" id="download-options">
+      <div class="contact__head">
+        <h2 data-en="Download">הורדה</h2>
+        <button type="button" class="icon-btn" data-close-dialog aria-label="סגירה" data-en-aria-label="Close">✕</button>
+      </div>
+      <a class="download-option"
+        href="https://github.com/KleiKodesh/KleiKodeshProject/releases/download/v11.0.2/KleiKodeshSetup-v11.0.2.exe"
+        data-download-button="main">
+        <img src="images/kitvei-logo.svg" alt="" width="40" height="40" />
+        <span>
+          <b data-en="Install on your computer">התקנה במחשב</b>
+          <small data-en="Kitvei Hakodesh, and if you like the Word add-in and Touch Typing too. Choose the parts during setup.">כתבי הקודש, ואם תרצו גם התוסף לוורד וההקלדה העיוורת. בוחרים את הרכיבים בהתקנה.</small>
+        </span>
+      </a>
+      <a class="download-option"
+        href="https://github.com/KleiKodesh/KleiKodeshProject/releases/download/v11.0.2/KitveiHakodeshPortable-v11.0.2.zip"
+        data-download-button="portable">
+        <img src="images/kitvei-logo.svg" alt="" width="40" height="40" />
+        <span>
+          <b data-en="Portable version">גרסה ניידת</b>
+          <small data-en="No installation: unzip and run, also from a USB drive.">בלי התקנה: פותחים את הקובץ ומריצים, גם מדיסק און קי.</small>
+        </span>
+      </a>
+      <section class="library-section" data-library-download>
+        <h3 data-en="Books library (optional)">מאגר הספרים (רשות)</h3>
+        <p class="library-section__skip" data-en="&lt;b&gt;Already have Otzaria or Zayit? No need to download.&lt;/b&gt; Kitvei Hakodesh uses their library as it is.">
+          <b>יש לכם כבר אוצריא או זית? אין צורך להוריד.</b> כתבי הקודש משתמש במאגר הספרים שלהם כפי שהוא.</p>
+        <p data-en="Otherwise: download all the files below into the same folder. On its first run, the program asks you to choose them. Alternatively, the library can be downloaded from within the program itself.">אחרת: יש להוריד את כל הקבצים שלמטה לאותה תיקייה. בהפעלה הראשונה התוכנה תבקש לבחור אותם. לחילופין ניתן להוריד את המאגר דרך התוכנה עצמה.</p>
+          <span class="library-parts">
+            <!-- library-parts:start -->
+            <a class="library-part" data-library-part href="https://github.com/Otzaria/SeforimLibrary/releases/download/v42-20261206004418/seforim-schema7.db.zst.part-000" data-en="File 1 of 2">קובץ 1 מתוך 2</a>
+            <a class="library-part" data-library-part href="https://github.com/Otzaria/SeforimLibrary/releases/download/v42-20261206004418/seforim-schema7.db.zst.part-001" data-en="File 2 of 2">קובץ 2 מתוך 2</a>
+            <!-- library-parts:end -->
+          </span>
+      </section>
+    </dialog>
+
+    <!-- Contact form window (Formspree), as on index.html. -->
+    <dialog class="contact-dialog" id="contact">
+      <form class="contact" action="https://formspree.io/f/mnndrdyq" method="POST">
+        <div class="contact__head">
+          <h2 data-en="Contact">צור קשר</h2>
+          <button type="button" class="icon-btn" data-close-contact aria-label="סגירה" data-en-aria-label="Close">✕</button>
+        </div>
+        <input type="hidden" name="_language" value="he" />
+        <input type="text" name="name" placeholder="שם" data-en-placeholder="Name" required />
+        <input type="email" name="email" placeholder="אימייל" data-en-placeholder="Email" required />
+        <textarea name="message" rows="5" placeholder="הודעה" data-en-placeholder="Message" required></textarea>
+        <button type="submit" class="btn" data-en="Send">שליחה</button>
+        <p class="contact__status" role="status"></p>
+      </form>
+    </dialog>
+
+    <!-- Full-size picture: a click on any screenshot opens it here (kitvei.js). -->
+    <dialog class="k-zoom" id="k-zoom" aria-label="תמונה מוגדלת" data-en-aria-label="Enlarged picture">
+      <img alt="" />
+    </dialog>
+
+    <script src="script.js?v=9"></script>
+    <script src="kitvei.js?v=1"></script>
+  </body>
+</html>
