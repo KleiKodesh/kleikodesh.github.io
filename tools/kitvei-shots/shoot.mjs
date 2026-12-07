@@ -396,6 +396,14 @@ for (const set of sets) {
 
   // A real scanned book in the PDF viewer, with page thumbnails beside it.
   const pdfTitle = (key) => page.locator(`[title^="${L(lang, 'pdfReader', key)}"]`).first()
+  // A side panel tab by its own button; Alt+1..5 only reach the viewer while it has focus.
+  const sidePick = async (mode) => {
+    const b = page.locator(`[title^="${L(lang, 'pdfReader', 'panel.' + mode)}"]:visible`).first()
+    if (await b.isVisible().catch(() => false)) return b.click()
+    log(`  no ${mode} button, Alt key`)
+    await page.locator('.pdfViewer').first().click({ position: { x: 300, y: 300 } }).catch(() => {})
+    await page.keyboard.press(mode === 'search' ? 'Alt+5' : 'Alt+4')
+  }
   await shot('pdf', async () => {
     if (!pdfFile) throw new Error('no --pdf')
     const id = await page.evaluate((p) => window.__khTest.openLocalFile(p), pdfFile)
@@ -427,7 +435,7 @@ for (const set of sets) {
     await page.keyboard.type(pdfWord)
     await page.keyboard.press('Enter')
     await waitFor('pdf hits', () => page.evaluate(() => document.querySelectorAll('.textLayer .highlight').length > 0), 30_000, 500)
-    await page.keyboard.press('Alt+5')   // the side panel's search results
+    await sidePick('search')   // the side panel's search results
     await sleep(1500)
     const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]:visible`).first()
     await box.fill(pdfPage).then(() => box.press('Enter')).catch(() => {})
@@ -444,8 +452,7 @@ for (const set of sets) {
       if (t) s.switchTab(t.id)
     })
     await sleep(1500)
-    await page.locator('.pdfViewer').first().click({ position: { x: 300, y: 300 } }).catch(() => {})
-    await page.keyboard.press('Alt+5')   // the results panel closed again
+    await sidePick('thumbnails')
     await sleep(800)
     await pdfTitle('toggleEdit').click({ timeout: 8000 })
     await sleep(1000)
