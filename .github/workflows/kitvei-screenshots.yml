@@ -93,11 +93,11 @@ jobs:
           cp ../../../site/tools/kitvei-shots/shoot.mjs ./kitvei-shoot.mjs
           node kitvei-shoot.mjs --url http://localhost:5173 --out "$RUNNER_TEMP/shots" --sets "$SETS" ${ONLY:+--only "$ONLY"} \
             --docx "$USERPROFILE\\Documents\\שיעורים\\שיעור הלכות שבת - בורר.docx" \
-            --pdf "$USERPROFILE\\Documents\\שיעורים\\שערי תשובה - וילנא.pdf" --pdf-page 8
+            --pdf "$USERPROFILE\\Documents\\שיעורים\\שערי תשובה - וילנא.pdf" --pdf-page 8 --pdf-word מרירות
           # Klei Kodesh's page (index.html): the same app as Word's task pane.
           node kitvei-shoot.mjs --pane --url http://localhost:5173 --out "$RUNNER_TEMP/shots-pane" --sets "$SETS" ${ONLY:+--only "$ONLY"} \
             --docx "$USERPROFILE\\Documents\\שיעורים\\שיעור הלכות שבת - בורר.docx" \
-            --pdf "$USERPROFILE\\Documents\\שיעורים\\שערי תשובה - וילנא.pdf" --pdf-page 8
+            --pdf "$USERPROFILE\\Documents\\שיעורים\\שערי תשובה - וילנא.pdf" --pdf-page 8 --pdf-word מרירות
 
       - name: Dev server log
         if: always()

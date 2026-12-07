@@ -24,7 +24,8 @@ const sets = opt('--sets', 'he-light,he-dark,en-light,en-dark').split(',')
 const only = opt('--only', '') ? opt('--only').split(',') : null
 const docx = opt('--docx', '')
 const pdfFile = opt('--pdf', '')
-const pdfPage = opt('--pdf-page', '1')  // a page with no Name of Hashem on it (checked by eye)  // a real scanned book (the workflow downloads it)
+const pdfPage = opt('--pdf-page', '1')
+const pdfWord = opt('--pdf-word', 'תשובה')  // first found on that page, so the search stays there  // a page with no Name of Hashem on it (checked by eye)  // a real scanned book (the workflow downloads it)
 // The CSS viewport of a laptop-size window (so the UI reads large); pictures come out 1920 x 1200.
 // --pane: the app as the Word task pane (Klei Kodesh's own page, index.html): 600 x 678 pictures.
 const pane = argv.includes('--pane')
@@ -190,8 +191,9 @@ for (const set of sets) {
       await openBook('בראשית')
       await page.evaluate(() => window.__khTest.bookViewStore.toggleCommentaryPanel('bottom'))
       await sleep(2500)
-      await page.locator('.reading-column-line').nth(1).click({ timeout: 8000 }).catch(() => {})
-      await sleep(3500)
+      await page.locator('text=/פרק א/').first().click({ timeout: 8000 }).catch(() => {})
+      await page.keyboard.press('ArrowDown').catch(() => {})
+      await sleep(4000)
     })
     // Sending text to the Word document: the toolbar's menu with "Export to Word".
     await shot('kitvei-word', async () => {
@@ -384,12 +386,12 @@ for (const set of sets) {
     await sleep(1000)
     const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]:visible`).first()
     await box.fill(pdfPage).then(() => box.press('Enter')).catch((e) => log(`  page box: ${e.message}`))
-    await waitFor(`page ${pdfPage}`, () => page.evaluate(() => {
-      const p = document.querySelector(`.pdfViewer .page[data-page-number="${pdfPage}"]`)
+    await waitFor(`page ${pdfPage}`, () => page.evaluate((n) => {
+      const p = document.querySelector(`.pdfViewer .page[data-page-number="${n}"]`)
       if (!p) return false
       const r = p.getBoundingClientRect()
       return r.top < innerHeight / 2 && r.bottom > innerHeight / 2 && !!p.querySelector('canvas')
-    }), 20_000, 500).catch((e) => log(`  ${e.message}`))
+    }, pdfPage), 20_000, 500).catch((e) => log(`  ${e.message}`))
     await sleep(3000)
   })
 
@@ -398,11 +400,14 @@ for (const set of sets) {
     await page.locator('.pdfViewer').first().click({ position: { x: 300, y: 300 } }).catch(() => {})
     await page.keyboard.press('Control+f')
     await sleep(1000)
-    await page.keyboard.type('חטא')
+    await page.keyboard.type(pdfWord)
     await page.keyboard.press('Enter')
     await waitFor('pdf hits', () => page.evaluate(() => document.querySelectorAll('.textLayer .highlight').length > 0), 30_000, 500)
     await page.keyboard.press('Alt+5')   // the side panel's search results
-    await sleep(3000)
+    await sleep(1500)
+    const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]:visible`).first()
+    await box.fill(pdfPage).then(() => box.press('Enter')).catch(() => {})
+    await sleep(2500)
   })
 
   // The editing tools: highlight, notes, drawing, signature, eraser, blur, crop...
@@ -410,6 +415,9 @@ for (const set of sets) {
     await page.keyboard.press('Escape').catch(() => {})
     await page.keyboard.press('Alt+5')   // the results panel closed again
     await pdfTitle('toggleEdit').click({ timeout: 8000 })
+    await sleep(1000)
+    const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]:visible`).first()
+    await box.fill(pdfPage).then(() => box.press('Enter')).catch(() => {})
     await sleep(2500)
   })
   await pdfTitle('toggleEdit').click({ timeout: 3000 }).catch(() => {})
