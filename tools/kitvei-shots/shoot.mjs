@@ -396,13 +396,11 @@ for (const set of sets) {
 
   // A real scanned book in the PDF viewer, with page thumbnails beside it.
   const pdfTitle = (key) => page.locator(`[title^="${L(lang, 'pdfReader', key)}"]`).first()
-  // A side panel tab by its own button; Alt+1..5 only reach the viewer while it has focus.
+  // A side panel tab by its own button (a PDF with no outline has no side panel).
   const sidePick = async (mode) => {
     const b = page.locator(`[title^="${L(lang, 'pdfReader', 'panel.' + mode)}"]:visible`).first()
     if (await b.isVisible().catch(() => false)) return b.click()
-    log(`  no ${mode} button, Alt key`)
-    await page.locator('.pdfViewer').first().click({ position: { x: 300, y: 300 } }).catch(() => {})
-    await page.keyboard.press(mode === 'search' ? 'Alt+5' : 'Alt+4')
+    log(`  no ${mode} button: the panel stays as it is`)   // never Alt keys: outside the viewer they move the app
   }
   await shot('pdf', async () => {
     if (!pdfFile) throw new Error('no --pdf')
