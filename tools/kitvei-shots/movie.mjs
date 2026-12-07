@@ -234,18 +234,23 @@ async function film(browser, lang, mode) {
   const frameDir = path.join(out, `frames-${set}`)
   fs.rmSync(frameDir, { recursive: true, force: true }); fs.mkdirSync(frameDir, { recursive: true })
   const frames = []
+  // A cut: while waiting on something slow, no frames are kept and the clock stands still.
+  let cutFrom = 0, cutTotal = 0
+  const cut = () => { cutFrom = Date.now() / 1000 }
+  const resume = async () => { await sleep(150); cutTotal += Date.now() / 1000 - cutFrom; cutFrom = 0 }
   const cdp = await context.newCDPSession(page)
   cdp.on('Page.screencastFrame', (f) => {
     cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {})
+    if (cutFrom) return
     const file = path.join(frameDir, `f${String(frames.length).padStart(6, '0')}.jpg`)
     fs.writeFileSync(file, Buffer.from(f.data, 'base64'))
-    frames.push({ file, t: f.metadata.timestamp })
+    frames.push({ file, t: f.metadata.timestamp - cutTotal })
   })
   await page.mouse.move(VIEW.width / 2, VIEW.height / 2)
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: VIEW.width * SCALE, maxHeight: VIEW.height * SCALE, everyNthFrame: 1 })
   const start = Date.now() / 1000
   const chapters = []
-  const chapter = (shot) => { chapters.push({ shot, t: +(Date.now() / 1000 - start).toFixed(2) }); log(`  ${shot}`) }
+  const chapter = (shot) => { chapters.push({ shot, t: +(Date.now() / 1000 - start - cutTotal).toFixed(2) }); log(`  ${shot}`) }
 
   // ---- a person at the mouse
   let at = { x: VIEW.width / 2, y: VIEW.height / 2 }
@@ -279,6 +284,7 @@ async function film(browser, lang, mode) {
   const scene = async (shot, fn) => {
     chapter(shot)
     try { await fn() } catch (e) { log(`  FAIL ${shot}: ${e.message.split('\n')[0]}`) }
+    if (cutFrom) await resume()
   }
 
   // 1. Home: the start page with its destinations.
@@ -448,7 +454,8 @@ async function film(browser, lang, mode) {
 
   // 15. A scanned book in the PDF viewer, searched in Hebrew, and its editing tools.
   await scene('pdf', async () => {
-    // the tab opened off camera, already drawn; else open it now
+    // the tab opened off camera; its pages are drawn again off camera too (a cut)
+    cut()
     const had = await page.evaluate(() => {
       const s = window.__khTest.tabStore
       const t = s.tabs.find((x) => /\.pdf$/i.test(x.title || ''))
@@ -459,7 +466,9 @@ async function film(browser, lang, mode) {
     await waitFor('pdf drawn', () => page.evaluate(() => [...document.querySelectorAll('.pdfViewer .page canvas')].some((c) => c.width > 0)), 90_000, 200)
     const zoom = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'zoomLevel')}"]:visible`).first()
     if (await zoom.isVisible().catch(() => false)) { await zoom.fill('100'); await zoom.press('Enter') }
-    await sleep(1200)
+    await sleep(2500)
+    await resume()
+    await sleep(800)
     const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]:visible`).first()
     await click(box, { after: 300 })
     await page.keyboard.press('Control+a'); await type(pdfPage, 120); await page.keyboard.press('Enter')
@@ -524,7 +533,7 @@ async function film(browser, lang, mode) {
     await sleep(3000)
   })
 
-  const end = Date.now() / 1000
+  const end = Date.now() / 1000 - cutTotal
   await cdp.send('Page.stopScreencast').catch(() => {})
   await sleep(500)
   await context.close()
