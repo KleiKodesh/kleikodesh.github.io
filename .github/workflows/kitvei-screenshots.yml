@@ -66,9 +66,9 @@ jobs:
           done
           for n in "שיעור חנוכה - נר איש וביתו" "שיעור ראש חודש טבת" "שיעור פרשת וישב"; do cp "$src" "$docs/תשפ״ז/$n.docx"; done
           for n in "מאמר - כבוד שבת" "מאמר - עונג שבת" "קונטרס ל״ט מלאכות"; do cp "$src" "$arts/$n.docx"; done
-          # A real scanned book for the PDF viewer (Rödelheim, public domain, archive.org).
-          curl -sSL --retry 5 -o "$RUNNER_TEMP/book.pdf" https://archive.org/download/hamishahhumsheto00beni/hamishahhumsheto00beni.pdf   # curl.exe cannot write a Hebrew path
-          mv "$RUNNER_TEMP/book.pdf" "$docs/חומש עם הפטרות - רעדלהיים.pdf"
+          # A real scanned book for the PDF viewer (Shaarei Teshuva, Vilna 1921, public domain, archive.org).
+          curl -sSL --retry 5 -o "$RUNNER_TEMP/book.pdf" https://archive.org/download/sefershaareteshu00jona/sefershaareteshu00jona.pdf   # curl.exe cannot write a Hebrew path
+          mv "$RUNNER_TEMP/book.pdf" "$docs/שערי תשובה - וילנא.pdf"
           ls -R "$docs" "$arts"
 
       - name: npm ci
@@ -93,7 +93,11 @@ jobs:
           cp ../../../site/tools/kitvei-shots/shoot.mjs ./kitvei-shoot.mjs
           node kitvei-shoot.mjs --url http://localhost:5173 --out "$RUNNER_TEMP/shots" --sets "$SETS" ${ONLY:+--only "$ONLY"} \
             --docx "$USERPROFILE\\Documents\\שיעורים\\שיעור הלכות שבת - בורר.docx" \
-            --pdf "$USERPROFILE\\Documents\\שיעורים\\חומש עם הפטרות - רעדלהיים.pdf"
+            --pdf "$USERPROFILE\\Documents\\שיעורים\\שערי תשובה - וילנא.pdf" --pdf-page 8
+          # Klei Kodesh's page (index.html): the same app as Word's task pane.
+          node kitvei-shoot.mjs --pane --url http://localhost:5173 --out "$RUNNER_TEMP/shots-pane" --sets "$SETS" ${ONLY:+--only "$ONLY"} \
+            --docx "$USERPROFILE\\Documents\\שיעורים\\שיעור הלכות שבת - בורר.docx" \
+            --pdf "$USERPROFILE\\Documents\\שיעורים\\שערי תשובה - וילנא.pdf" --pdf-page 8
 
       - name: Dev server log
         if: always()
@@ -101,7 +105,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: kitvei-shots-png, path: "${{ runner.temp }}/shots" }
+        with: { name: kitvei-shots-png, path: "${{ runner.temp }}/shots*" }
 
       - name: Commit the pictures (webp)
         working-directory: site
@@ -119,10 +123,16 @@ jobs:
                   if (!f.endsWith(".png") || f.startsWith("_")) continue;
                   await sharp(path.join(d, f)).webp({ quality: 82 }).toFile(path.join(dst, lang, mode, f.replace(/\.png$/, ".webp")));
                 }
+                // the Word-pane pictures: images/shots/<lang>/<mode>/kitvei-*.png (index.html)
+                const pd = path.join(process.env.RUNNER_TEMP, "shots-pane", lang, mode);
+                if (fs.existsSync(pd)) for (const f of fs.readdirSync(pd)) {
+                  if (!f.endsWith(".png") || f.startsWith("_")) continue;
+                  await sharp(path.join(pd, f)).png({ compressionLevel: 9, palette: true, quality: 90 }).toFile(path.join("images/shots", lang, mode, f));
+                }
               }
             })();
           '
-          git add images/kitvei-wide
+          git add images/kitvei-wide images/shots
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

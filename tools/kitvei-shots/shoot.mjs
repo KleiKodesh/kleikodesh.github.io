@@ -23,10 +23,13 @@ const out = path.resolve(opt('--out', 'shots'))
 const sets = opt('--sets', 'he-light,he-dark,en-light,en-dark').split(',')
 const only = opt('--only', '') ? opt('--only').split(',') : null
 const docx = opt('--docx', '')
-const pdfFile = opt('--pdf', '')  // a real scanned book (the workflow downloads it)
+const pdfFile = opt('--pdf', '')
+const pdfPage = opt('--pdf-page', '1')  // a page with no Name of Hashem on it (checked by eye)  // a real scanned book (the workflow downloads it)
 // The CSS viewport of a laptop-size window (so the UI reads large); pictures come out 1920 x 1200.
-const VIEW = { width: 1024, height: 640 }
-const SCALE = 1.875
+// --pane: the app as the Word task pane (Klei Kodesh's own page, index.html): 600 x 678 pictures.
+const pane = argv.includes('--pane')
+const VIEW = pane ? { width: 400, height: 452 } : { width: 1024, height: 640 }
+const SCALE = pane ? 1.5 : 1.875
 
 fs.mkdirSync(out, { recursive: true })
 const logFile = path.join(out, 'log.txt')
@@ -70,6 +73,22 @@ async function scrub(p) {
     while (w.nextNode()) if (re.test(w.currentNode.nodeValue)) hits.add(w.currentNode.parentElement)
     for (const e of document.querySelectorAll('[title],[aria-label],img[alt]'))
       if (re.test(e.getAttribute('title') || '') || re.test(e.getAttribute('aria-label') || '') || re.test(e.getAttribute('alt') || '')) hits.add(e)
+    // No Name of Hashem in any picture: whatever the app's own covering does not reach (titles,
+    // search boxes, lists) is covered here, letter for letter, as the app covers it.
+    const M = '[\u0591-\u05C7]*'
+    const L = (s) => s.split('').join(M)
+    const names = [
+      [new RegExp(`(י${M})ה(${M}ו${M})ה`, 'g'), '$1ק$2ק'],
+      [new RegExp(`(א${M}ל${M}(?:ו${M})?)ה(${M}[יו])`, 'g'), '$1ק$2'],
+      [new RegExp(`(א${M}ד${M}נ${M}[יָ]?)(?=${M}(?![\u05d0-\u05ea]))`, 'g'), (m) => m.replace(/^(א[\u0591-\u05C7]*)/, '$1-')],
+      [new RegExp(`(^|[^\u05d0-\u05ea\u0591-\u05C7])(ש${M})(ד${M}י${M})(?![\u05d0-\u05ea])`, 'g'), '$1$2-$3'],
+      [new RegExp(`(צ${M})(ב${M}א${M}ו${M}ת)`, 'g'), '$1-$2'],
+    ]
+    const cover = (t) => names.reduce((a, [re, to]) => a.replace(re, to), t)
+    void L
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    while (tw.nextNode()) { const n = tw.currentNode; const c = cover(n.nodeValue); if (c !== n.nodeValue) n.nodeValue = c }
+    for (const i of document.querySelectorAll('input, textarea')) { const c = cover(i.value); if (c !== i.value) i.value = c }
     for (const e of hits) {
       if (!e || e === document.body) continue
       const box = e.closest('li, a, button, tr, label, [role="menuitem"], [role="option"], [role="tab"], [role="listitem"], [class*="item"], [class*="tile"], [class*="card"], [class*="row"]') || e
@@ -100,11 +119,16 @@ for (const set of sets) {
   fs.mkdirSync(dir, { recursive: true })
   const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: SCALE, locale: lang === 'he' ? 'he-IL' : 'en-US' })
   // Every load: language, theme, and the first-run wizard already done.
+  if (pane) await context.addInitScript(() => { window.__webviewIsVsto = true })
   await context.addInitScript(([lang, mode]) => {
     localStorage.setItem('uiLanguage', lang)
     localStorage.setItem('kitvei-hakodesh.app.setupDone', 'true')
     localStorage.setItem('kitvei-hakodesh.app.termsAccepted', 'true')
-    localStorage.setItem('kitvei-hakodesh.app.navSidebar', 'true') // the side rail, as in the desktop app
+    if (!window.__webviewIsVsto) localStorage.setItem('kitvei-hakodesh.app.navSidebar', 'true') // the side rail, as in the desktop app
+    // The Names covered everywhere the app covers them (book, commentary, search, documents, dictionary).
+    localStorage.setItem('kitvei-hakodesh.censor.divineNames', JSON.stringify('yudKuf'))
+    localStorage.setItem('kitvei-hakodesh.censor.elokimMode', JSON.stringify('kuf'))
+    localStorage.setItem('kitvei-hakodesh.censor.otherNamesMode', JSON.stringify(['adnai', 'el', 'shadai', 'yah', 'tzevaot', 'ehyeh']))
     localStorage.setItem('kitvei-hakodesh.bookView.autoSelectTopLine', 'true') // the commentary follows the text
     localStorage.setItem('kitvei-hakodesh.app.theme', JSON.stringify({ themePreset: `default-${mode}`, readingBackground: 'default' }))
   }, [lang, mode])
@@ -141,11 +165,6 @@ for (const set of sets) {
   if (set === sets[0]) await page.evaluate(([a, b]) => Promise.all([a, b].map((folder) => window.__khTest.serviceCall('userSpaceFolderIndexAdd', { folder }))), [lessons, articles])
     .then(() => log('  folder indexes added')).catch((e) => log(`  folder index add failed: ${e.message}`))
 
-  await shot('catalog', async () => {
-    await openTab({ route: '/books', title: '' })
-    await sleep(3000)
-  })
-
   // A book: type its name in the home search bar and pick the book from the list.
   async function openBook(name) {
     await openTab({ route: '/', title: '' })
@@ -164,6 +183,74 @@ for (const set of sets) {
     await page.locator('text=/פרק א/').first().waitFor({ timeout: 30_000 }).catch(() => {})
     await sleep(5000)
   }
+
+  if (pane) {
+    // Klei Kodesh's page: Kitvei Hakodesh inside Word's task pane.
+    await shot('kitvei-book', async () => {
+      await openBook('בראשית')
+      await page.evaluate(() => window.__khTest.bookViewStore.toggleCommentaryPanel('bottom'))
+      await sleep(2500)
+      await page.locator('.reading-column-line').nth(1).click({ timeout: 8000 }).catch(() => {})
+      await sleep(3500)
+    })
+    // Sending text to the Word document: the toolbar's menu with "Export to Word".
+    await shot('kitvei-word', async () => {
+      await page.locator('.overflow-btn:visible').first().click({ timeout: 10_000 })
+      await sleep(1500)
+    }, { keepMouse: true })
+    await page.keyboard.press('Escape').catch(() => {})
+    await shot('kitvei-search', async () => {
+      await openTab({ route: '/search', title: '' })
+      await sleep(2000)
+      const input = page.locator('input:visible').first()
+      await input.click(); await input.fill('בראשית ברא'); await page.keyboard.press('Enter')
+      await waitFor('search results', () => page.evaluate(() => document.querySelectorAll('mark, .highlight, em').length > 3), 25 * 60_000, 5000)
+      await sleep(3000)
+    })
+    await shot('kitvei-filesearch', async () => {
+      await openTab({ route: '/file-search', title: '' })
+      await sleep(2500)
+      await page.locator('input:visible').first().fill('שיעור')
+      await sleep(8000)
+    })
+    if (docx) await shot('kitvei-docx', async () => {
+      const name = path.basename(docx)
+      await openTab({ route: '/fast-doc-view', title: name, localFileName: name, localFilePath: docx })
+      await waitFor('docx shown', () => page.evaluate(() => document.querySelector('.fast-doc-view-main, .fast-doc-view-scroller') !== null), 90_000)
+      await sleep(8000)
+    })
+    await shot('kitvei-pdf', async () => {
+      const id = await page.evaluate((p) => window.__khTest.openLocalFile(p), pdfFile)
+      if (!id) throw new Error('openLocalFile gave no tab')
+      await waitFor('pdf drawn', () => page.evaluate(() => [...document.querySelectorAll('.pdfViewer .page canvas')].some((c) => c.width > 0)), 90_000, 1000)
+      await sleep(2000)
+      const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]:visible`).first()
+      await box.fill(pdfPage).then(() => box.press('Enter')).catch((e) => log(`  page box: ${e.message}`))
+      await sleep(4000)
+    })
+    await shot('kitvei-dictionary', async () => {
+      await openTab({ route: '/widget', title: widgetTitle(lang, 'dict'), widgetId: 'dict' })
+      await sleep(3000)
+      const input = page.locator('.dict-search-input:visible').first()
+      await input.fill('חסד'); await page.keyboard.press('Enter')
+      await sleep(5000)
+    })
+    await shot('kitvei-calendar', async () => {
+      await openTab({ route: '/widget', title: widgetTitle(lang, 'calendar'), widgetId: 'calendar' })
+      await sleep(4000)
+    })
+    await shot('kitvei-home', async () => {
+      await openTab({ route: '/', title: '' })
+      await sleep(3000)
+    })
+    await context.close()
+    continue
+  }
+
+  await shot('catalog', async () => {
+    await openTab({ route: '/books', title: '' })
+    await sleep(3000)
+  })
 
   await shot('book', async () => {
     await openBook('בראשית')
@@ -197,6 +284,27 @@ for (const set of sets) {
   })
   await page.locator(`[title="${L(lang, 'bookView', 'toolbar.toc')}"]`).first().click({ timeout: 5000 }).catch(() => {})
   await sleep(1000)
+
+  // Highlights and notes: select words, right-click - the colours and "add note"; then the note itself.
+  const line = () => page.locator('.reading-column-line').nth(4)
+  await shot('book-annotate', async () => {
+    await line().scrollIntoViewIfNeeded()
+    const b = await line().boundingBox()
+    const at = { x: b.x + b.width * 0.55, y: b.y + Math.min(b.height / 2, 14) }
+    await page.mouse.dblclick(at.x, at.y)
+    await sleep(500)
+    await page.mouse.click(at.x, at.y, { button: 'right' })
+    await sleep(1500)
+  }, { keepMouse: true })
+  await shot('book-note', async () => {
+    await page.getByText(L(lang, 'bookView', 'annotation.addNote'), { exact: true }).last().click({ timeout: 8000 })
+    await sleep(1500)
+    await page.keyboard.type(lang === 'he' ? 'לעיין ברמב״ן כאן, ובמה שהקשה על רש״י.' : 'See the Ramban here, and his question on Rashi.', { delay: 15 })
+    await sleep(1500)
+  }, { keepMouse: true })
+  await page.keyboard.press('Escape').catch(() => {})
+  await page.keyboard.press('Escape').catch(() => {})
+  await sleep(800)
 
   // Searching inside the book (Ctrl+F): every hit marked in the text.
   await shot('book-search', async () => {
@@ -273,12 +381,11 @@ for (const set of sets) {
     else log('  pdf zoom box hidden')
     await sleep(1500)
     await page.locator('.pdfViewer').first().click({ position: { x: 200, y: 200 } }).catch(() => {})
-    await page.keyboard.press('Alt+4')   // the side panel's page thumbnails
-    await sleep(2000)
+    await sleep(1000)
     const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]:visible`).first()
-    await box.fill('46').then(() => box.press('Enter')).catch((e) => log(`  page box: ${e.message}`))
-    await waitFor('page 46', () => page.evaluate(() => {
-      const p = document.querySelector('.pdfViewer .page[data-page-number="46"]')
+    await box.fill(pdfPage).then(() => box.press('Enter')).catch((e) => log(`  page box: ${e.message}`))
+    await waitFor(`page ${pdfPage}`, () => page.evaluate(() => {
+      const p = document.querySelector(`.pdfViewer .page[data-page-number="${pdfPage}"]`)
       if (!p) return false
       const r = p.getBoundingClientRect()
       return r.top < innerHeight / 2 && r.bottom > innerHeight / 2 && !!p.querySelector('canvas')
@@ -291,7 +398,7 @@ for (const set of sets) {
     await page.locator('.pdfViewer').first().click({ position: { x: 300, y: 300 } }).catch(() => {})
     await page.keyboard.press('Control+f')
     await sleep(1000)
-    await page.keyboard.type('עולם')
+    await page.keyboard.type('חטא')
     await page.keyboard.press('Enter')
     await waitFor('pdf hits', () => page.evaluate(() => document.querySelectorAll('.textLayer .highlight').length > 0), 30_000, 500)
     await page.keyboard.press('Alt+5')   // the side panel's search results
@@ -301,7 +408,7 @@ for (const set of sets) {
   // The editing tools: highlight, notes, drawing, signature, eraser, blur, crop...
   await shot('pdf-edit', async () => {
     await page.keyboard.press('Escape').catch(() => {})
-    await page.keyboard.press('Alt+4')
+    await page.keyboard.press('Alt+5')   // the results panel closed again
     await pdfTitle('toggleEdit').click({ timeout: 8000 })
     await sleep(2500)
   })
@@ -501,7 +608,7 @@ for (const set of sets) {
     await sleep(3000)
     const input = page.locator('.nav-side-panel input:visible').first()
     await input.click()
-    await input.fill('ויאמר אלהים')
+    await input.fill('יהי אור')
     await input.press('Enter')
     await waitFor('panel results', () => page.evaluate(() => document.querySelectorAll('.nav-side-panel mark, .nav-side-panel .highlight, .nav-side-panel em').length > 3), 5 * 60_000, 2000)
     await sleep(2000)
