@@ -336,9 +336,14 @@ async function film(browser, lang, mode) {
 
   // 7. Highlights and notes.
   await scene('book-note', async () => {
-    const line = page.locator('.reading-column-line').nth(3)
-    const b = await point(line, { fx: 0.55, fy: 0.25 })
-    void b
+    // a line in view: the first whose top is inside the window
+    const lines = page.locator('.reading-column-line')
+    let line = lines.nth(3)
+    for (let i = 0; i < Math.min(await lines.count(), 40); i++) {
+      const b = await lines.nth(i).boundingBox().catch(() => null)
+      if (b && b.y > 120 && b.y < VIEW.height * 0.6 && b.width > 200) { line = lines.nth(i); break }
+    }
+    await point(line, { fx: 0.55, fy: 0.25, timeout: 5000 }).catch(async () => { await glide(VIEW.width * 0.45, VIEW.height * 0.4) })
     await sleep(300)
     await page.mouse.dblclick(at.x, at.y); await sleep(700)
     await page.mouse.click(at.x, at.y, { button: 'right' }); await sleep(1800)
@@ -443,9 +448,15 @@ async function film(browser, lang, mode) {
 
   // 15. A scanned book in the PDF viewer, searched in Hebrew, and its editing tools.
   await scene('pdf', async () => {
-    const id = await page.evaluate((p) => window.__khTest.openLocalFile(p), pdfFile)
-    if (!id) throw new Error('openLocalFile gave no tab')
-    await waitFor('pdf drawn', () => page.evaluate(() => [...document.querySelectorAll('.pdfViewer .page canvas')].some((c) => c.width > 0)), 90_000, 500)
+    // the tab opened off camera, already drawn; else open it now
+    const had = await page.evaluate(() => {
+      const s = window.__khTest.tabStore
+      const t = s.tabs.find((x) => /\.pdf$/i.test(x.title || ''))
+      if (t) s.switchTab(t.id)
+      return !!t
+    })
+    if (!had && !(await page.evaluate((p) => window.__khTest.openLocalFile(p), pdfFile))) throw new Error('openLocalFile gave no tab')
+    await waitFor('pdf drawn', () => page.evaluate(() => [...document.querySelectorAll('.pdfViewer .page canvas')].some((c) => c.width > 0)), 90_000, 200)
     const zoom = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'zoomLevel')}"]:visible`).first()
     if (await zoom.isVisible().catch(() => false)) { await zoom.fill('100'); await zoom.press('Enter') }
     await sleep(1200)
