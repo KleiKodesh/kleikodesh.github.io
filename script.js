@@ -190,6 +190,13 @@ if (mainDownload) {
     reel.addEventListener('mouseenter', () => { clearTimeout(timer); reel.classList.add('is-paused'); });
     reel.addEventListener('mouseleave', () => { reel.classList.remove('is-paused'); restart(); });
 
+    // A picture that fails to load is skipped, never shown broken.
+    let failed = 0;
+    image.addEventListener('load', () => { failed = 0; });
+    image.addEventListener('error', () => {
+        if (++failed < pictures.length) go((current + 1) % pictures.length);
+    });
+
     go(0);
 })();
 

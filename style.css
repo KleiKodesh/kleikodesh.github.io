@@ -276,7 +276,7 @@ img { display: block; max-width: 100%; }
 }
 
 /* Dots: the current one is a bar that fills up while the picture is shown. */
-.reel__dots { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+.reel__dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
 .reel__dots button {
   position: relative; overflow: hidden;
   width: 7px; height: 7px; padding: 0; border: 0; border-radius: 4px;
