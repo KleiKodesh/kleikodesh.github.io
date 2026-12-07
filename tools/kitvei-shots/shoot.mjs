@@ -209,10 +209,17 @@ for (const set of sets) {
       await waitFor('search results', () => page.evaluate(() => document.querySelectorAll('mark, .highlight, em').length > 3), 25 * 60_000, 5000)
       await sleep(3000)
     })
+    await shot('kitvei-catalog', async () => {
+      await openTab({ route: '/books', title: '' })
+      await sleep(2500)
+      const input = page.locator('input:visible').first()
+      await input.click(); await input.fill('בראשית פרק ג')
+      await sleep(5000)
+    })
     await shot('kitvei-filesearch', async () => {
       await openTab({ route: '/file-search', title: '' })
       await sleep(2500)
-      await page.locator('input:visible').first().fill('שיעור')
+      await page.locator('input:visible').first().fill('תשפ״ז שיעור')
       await sleep(8000)
     })
     if (docx) await shot('kitvei-docx', async () => {
@@ -253,6 +260,16 @@ for (const set of sets) {
     await openTab({ route: '/books', title: '' })
     await sleep(3000)
   })
+  // The catalog search finds the table of contents too: a book, a chapter, a siman.
+  await shot('catalog-search', async () => {
+    await openTab({ route: '/books', title: '' })
+    await sleep(2500)
+    const input = page.locator('input:visible').first()
+    await input.click(); await input.fill('בראשית פרק ג')
+    await sleep(5000)
+  })
+
+
 
   await shot('book', async () => {
     await openBook('בראשית')
@@ -451,8 +468,9 @@ for (const set of sets) {
   await shot('filesearch', async () => {
     await openTab({ route: '/file-search', title: '' })
     await sleep(3000)
+    // a folder name and a file name together: the search matches the whole path
     const input = page.locator('input:visible').first()
-    await input.fill('שיעור')
+    await input.fill('תשפ״ז שיעור')
     await sleep(8000)
   })
 
