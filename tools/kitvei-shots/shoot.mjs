@@ -545,10 +545,11 @@ for (const set of sets) {
       }
     }
     const dark = mode === 'dark', rtl = lang === 'he'
-    const spots = [{ x: 12, y: 16 }, { x: 292, y: 40 }, { x: 572, y: 24 }]
+    // two windows side by side, nothing hidden
+    const spots = [{ x: 52, y: 22 }, { x: 532, y: 22 }]
     const frames = pics.map((p, i) => {
       const s = spots[rtl ? spots.length - 1 - i : i]
-      return `<div class="win" style="left:${s.x}px;top:${s.y}px;z-index:${i === 1 ? 3 : 1}">
+      return `<div class="win" style="left:${s.x}px;top:${s.y}px;z-index:1">
         <div class="bar"><span class="t">${p.title}</span><span class="c">&#xE921;&nbsp;&nbsp;&nbsp;&nbsp;&#xE922;&nbsp;&nbsp;&nbsp;&nbsp;&#xE8BB;</span></div>
         <img src="data:image/png;base64,${p.png}"></div>`
     }).join('')
@@ -566,7 +567,7 @@ for (const set of sets) {
     await sleep(500)
     return comp
   }
-  for (const [name, ids] of [['widgets-study', ['dict', 'calendar', 'zmanim']], ['widgets-tools', ['learning', 'ruler', 'biographies']]]) {
+  for (const [name, ids] of [['widgets-study', ['dict', 'calendar']], ['widgets-day', ['zmanim', 'learning']], ['widgets-tools', ['biographies', 'ruler']]]) {
     if (only && !only.includes(name)) continue
     try {
       const comp = await widgetShots(ids)
