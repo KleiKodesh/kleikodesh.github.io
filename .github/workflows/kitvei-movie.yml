@@ -1,0 +1,125 @@
+# Wide screenshots of the Kitvei Hakodesh desktop app for kitvei-hakodesh.html.
+# Builds the app (KleiKodesh/KleiKodeshProject, master) on Windows, loads the newest Otzaria library,
+# runs the app's dev server (real .NET service) and drives it with Playwright
+# (tools/kitvei-shots/shoot.mjs). The pictures go to images/kitvei-wide/<he|en>/<light|dark>/*.webp
+# and are committed to the branch that ran.
+# Runs by hand, on a push to a kitvei-shots/** branch (to work on the script), and after each release.
+name: Kitvei Hakodesh movie
+
+on:
+  workflow_dispatch:
+    inputs:
+      sets: { description: "Sets (he-light,he-dark,en-light,en-dark)", default: "he-light,he-dark,en-light,en-dark" }
+  push:
+    branches: ['kitvei-shots/**']
+    paths: ['tools/kitvei-shots/movie.mjs', '.github/workflows/kitvei-movie.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kitvei-movie-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shoot:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: site }
+      - uses: actions/checkout@v4
+        with: { repository: KleiKodesh/KleiKodeshProject, path: app, submodules: recursive }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Build the service
+        run: dotnet build -c Release app/KitveiHakodesh/CSharpBackend/KitveiHakodeshService/KitveiHakodeshService.csproj -v q --nologo
+
+      # Where the app finds an Otzaria library on its own (SeforimDbPathResolver): %APPDATA%\otzaria\books.
+      - name: Download the Otzaria library
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          command -v zstd >/dev/null || choco install zstandard -y --no-progress
+          dest="$APPDATA/otzaria/books"; mkdir -p "$dest"
+          tag=$(gh api "repos/Otzaria/SeforimLibrary/releases?per_page=30" --jq '[.[]|select(.prerelease|not)|select(.assets|map(.name)|any(test("^seforim-schema[0-9]+[.]db[.]zst([.]part-[0-9]+)?$")))][0].tag_name')
+          urls=$(gh api "repos/Otzaria/SeforimLibrary/releases/tags/$tag" --jq '.assets|map(select(.name|test("^seforim-schema[0-9]+[.]db[.]zst([.]part-[0-9]+)?$")))|(map(.name|capture("schema(?<n>[0-9]+)").n|tonumber)|max) as $top|map(select(.name|startswith("seforim-schema\($top).")))|sort_by(.name)|.[].browser_download_url')
+          echo "$urls"
+          for u in $urls; do curl -sSL --retry 5 "$u"; done | zstd -d -q -o "$dest/seforim.db"
+          echo "library $tag"; ls -l "$dest"
+
+      # Something to find in the file-search and personal-area pictures: study files in Documents.
+      - name: Sample documents
+        run: |
+          docs="$USERPROFILE/Documents/שיעורים"; mkdir -p "$docs/תשפ״ז"
+          arts="$USERPROFILE/Documents/מאמרים"; mkdir -p "$arts"
+          src=app/KitveiHakodesh/FastDocView/samples/dor-hamelaktim-shabbat.docx
+          for n in "שיעור פרשת בראשית" "שיעור פרשת נח" "שיעור פרשת לך לך" "שיעור הלכות שבת - בורר" "שיעור הלכות שבת - בישול" \
+                   "שיעור הלכות שבת - הוצאה" "שיעור עיון - קריאת שמע" "שיעור מוסר - שערי תשובה"; do
+            cp "$src" "$docs/$n.docx"
+          done
+          for n in "שיעור חנוכה - נר איש וביתו" "שיעור ראש חודש טבת" "שיעור פרשת וישב"; do cp "$src" "$docs/תשפ״ז/$n.docx"; done
+          for n in "מאמר - כבוד שבת" "מאמר - עונג שבת" "קונטרס ל״ט מלאכות"; do cp "$src" "$arts/$n.docx"; done
+          # A real scanned book for the PDF viewer (Shaarei Teshuva, Vilna 1921, public domain, archive.org).
+          curl -sSL --retry 5 -o "$RUNNER_TEMP/book.pdf" https://archive.org/download/sefershaareteshu00jona/sefershaareteshu00jona.pdf   # curl.exe cannot write a Hebrew path
+          mv "$RUNNER_TEMP/book.pdf" "$docs/שערי תשובה - וילנא.pdf"
+          ls -R "$docs" "$arts"
+
+      - name: npm ci
+        working-directory: app/KitveiHakodesh/vue-frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install chromium
+
+      - name: Start the dev server
+        working-directory: app/KitveiHakodesh/vue-frontend
+        run: |
+          nohup npx vite --port 5173 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
+          for i in $(seq 1 180); do curl -sf http://localhost:5173/ > /dev/null && break; sleep 2; done
+          curl -sf http://localhost:5173/ > /dev/null || { cat "$RUNNER_TEMP/vite.log"; exit 1; }
+
+      - name: ffmpeg
+        run: command -v ffmpeg || choco install ffmpeg -y --no-progress
+
+      - name: Film the walk through the app
+        working-directory: app/KitveiHakodesh/vue-frontend
+        env:
+          SETS: ${{ github.event.inputs.sets || 'he-light,he-dark,en-light,en-dark' }}
+        run: |
+          export PATH="$PATH:/c/ProgramData/chocolatey/bin"
+          cp ../../../site/tools/kitvei-shots/movie.mjs ./kitvei-movie.mjs
+          node kitvei-movie.mjs --url http://localhost:5173 --out "$RUNNER_TEMP/movie" --sets "$SETS" \
+            --pdf "$USERPROFILE\\Documents\\שיעורים\\שערי תשובה - וילנא.pdf" --pdf-page 8 --pdf-word מרירות
+
+      - name: Dev server log
+        if: always()
+        run: tail -n 100 "$RUNNER_TEMP/vite.log" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kitvei-movie
+          path: |
+            ${{ runner.temp }}/movie/*.mp4
+            ${{ runner.temp }}/movie/*.jpg
+            ${{ runner.temp }}/movie/*.json
+            ${{ runner.temp }}/movie/log.txt
+
+      - name: Commit the movie
+        working-directory: site
+        run: |
+          mkdir -p videos/kitvei
+          for f in "$RUNNER_TEMP"/movie/*-*.mp4; do
+            b=$(basename "$f" .mp4)
+            cp "$f" "videos/kitvei/$b.mp4"; cp "$RUNNER_TEMP/movie/$b.json" "videos/kitvei/$b.json"; cp "$RUNNER_TEMP/movie/$b.jpg" "videos/kitvei/$b.jpg"
+          done
+          ls -l videos/kitvei
+          git add videos/kitvei
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Kitvei Hakodesh movie: $(ls videos/kitvei/*.mp4 | wc -l) films"
+          git pull --rebase -q && git push

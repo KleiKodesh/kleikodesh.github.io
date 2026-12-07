@@ -89,7 +89,154 @@ if (mainDownload) {
 // data-desc-en = description, by page language) and
 // the part it belongs to (data-part) lights up. Each picture holds for SLIDE_MS; the
 // current dot fills up meanwhile. Hovering pauses; dots and parts jump.
-(function startReel() {
+// The movie: a reel with data-movie="<dir>" plays <dir>/<he|en>-<light|dark>.mp4 instead of the
+// pictures - a recorded walk through the app (tools/kitvei-shots/movie.mjs). Its chapters
+// (<dir>/<lang>-<theme>.json: [{ shot, t }]) name pictures of #slides: while a chapter plays,
+// the hero text tells that picture's story, its part lights up and its dot fills. Dots and parts
+// jump to a chapter; a click on the movie pauses it. With no movie (or reduced motion asking for
+// stillness, until the visitor presses play) the pictures are the slideshow below.
+(function startMovie() {
+    const reel = document.querySelector('[data-reel][data-movie]');
+    if (!reel) return startReel();
+    const dir = reel.dataset.movie;
+    const pictures = [...document.querySelectorAll('#slides img')];
+    const byShot = new Map(pictures.map(p => [p.dataset.shot, p]));
+    const frame = reel.querySelector('.reel__frame');
+    const image = frame.querySelector('img');
+    const dots = reel.querySelector('.reel__dots');
+    const tell = document.querySelector('.tell');
+    const tellTitle = tell?.querySelector('.tell__title');
+    const tellText = tell?.querySelector('.tell__text');
+    const parts = [...document.querySelectorAll('.parts [data-part]')];
+    const motionOk = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const titleOf = picture => t(picture.alt, picture.dataset.titleEn || picture.alt);
+    const descOf = picture => t(picture.dataset.desc || '', picture.dataset.descEn || picture.dataset.desc || '');
+    const variant = () => `${dir}/${root.lang.startsWith('en') ? 'en' : 'he'}-${root.classList.contains('dark') ? 'dark' : 'light'}`;
+
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.loop = true;
+    video.preload = 'auto';
+    video.setAttribute('aria-hidden', 'true');
+    const playButton = document.createElement('button');
+    playButton.type = 'button';
+    playButton.className = 'reel__play';
+    let chapters = [];
+    let current = -1;
+    let started = false;
+
+    const fallBack = () => {
+        if (started) return;
+        started = true;
+        video.remove(); playButton.remove();
+        image.hidden = false;
+        startReel();
+    };
+
+    // The chapters that name a picture; the rest belong to the chapter before them.
+    async function loadChapters(base) {
+        const response = await fetch(base + '.json');
+        if (!response.ok) throw new Error('no chapters');
+        const list = (await response.json()).filter(c => byShot.has(c.shot));
+        return list.filter((c, i) => i === 0 || c.shot !== list[i - 1].shot);
+    }
+
+    function show(index) {
+        if (index === current || !chapters[index]) return;
+        current = index;
+        const picture = byShot.get(chapters[index].shot);
+        if (tellTitle) tellTitle.textContent = titleOf(picture);
+        if (tellText) tellText.textContent = descOf(picture);
+        parts.forEach(p => p.classList.toggle('is-current', p.dataset.part === picture.dataset.part));
+        [...dots.children].forEach((dot, i) => dot.classList.toggle('is-current', i === index));
+        // the dot fills over the chapter, from where the movie is in it
+        const end = chapters[index + 1]?.t ?? video.duration;
+        reel.style.setProperty('--slide-ms', Math.max(0.5, (end - chapters[index].t) / (video.playbackRate || 1)) + 's');
+        reel.style.setProperty('--slide-delay', -Math.max(0, video.currentTime - chapters[index].t) + 's');
+        dots.classList.remove('is-entering'); void dots.offsetWidth; dots.classList.add('is-entering');
+        if (tell && motionOk) { tell.classList.remove('is-entering'); void tell.offsetWidth; tell.classList.add('is-entering'); }
+    }
+    const chapterAt = time => {
+        let i = 0;
+        while (i + 1 < chapters.length && chapters[i + 1].t <= time + 0.05) i++;
+        return i;
+    };
+    const seekTo = index => {
+        if (!chapters[index]) return;
+        video.currentTime = chapters[index].t + 0.01;
+        current = -1;
+        show(index);
+        play();
+    };
+
+    function buildDots() {
+        dots.replaceChildren();
+        chapters.forEach((c, i) => {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.setAttribute('aria-label', titleOf(byShot.get(c.shot)));
+            dot.addEventListener('click', () => seekTo(i));
+            dots.appendChild(dot);
+        });
+    }
+
+    const buildDotLabels = () => [...dots.children].forEach((dot, i) => dot.setAttribute('aria-label', titleOf(byShot.get(chapters[i].shot))));
+
+    function play() {
+        video.play().then(() => setPaused(false)).catch(() => setPaused(true));
+    }
+    function setPaused(paused) {
+        reel.classList.toggle('is-paused', paused);
+        playButton.hidden = !paused;
+        playButton.setAttribute('aria-label', t('הפעלה', 'Play'));
+    }
+
+    // Language or theme switched: the matching movie, at the same chapter.
+    let loaded = '';
+    async function load(keepPlace) {
+        const base = variant();
+        if (base === loaded) { const i = current; current = -1; show(i); buildDotLabels(); return; }
+        loaded = base;
+        const place = keepPlace && current >= 0 ? { index: current, into: video.currentTime - chapters[current].t } : null;
+        const list = await loadChapters(base);
+        const ready = new Promise((resolve, reject) => {
+            video.addEventListener('loadedmetadata', resolve, { once: true });
+            video.addEventListener('error', reject, { once: true });
+        });
+        video.poster = base + '.jpg';
+        video.src = base + '.mp4';
+        await ready;
+        chapters = list;
+        buildDots();
+        current = -1;
+        if (place && chapters[place.index]) video.currentTime = chapters[place.index].t + Math.max(0, place.into);
+        show(chapterAt(video.currentTime));
+    }
+
+    video.addEventListener('timeupdate', () => show(chapterAt(video.currentTime)));
+    video.addEventListener('seeked', () => { current = -1; show(chapterAt(video.currentTime)); });
+    video.addEventListener('pause', () => setPaused(true));
+    video.addEventListener('play', () => setPaused(false));
+    video.addEventListener('click', () => (video.paused ? play() : video.pause()));
+    playButton.addEventListener('click', play);
+    parts.forEach(part => part.addEventListener('click', () => {
+        const i = chapters.findIndex(c => byShot.get(c.shot).dataset.part === part.dataset.part);
+        if (i >= 0) seekTo(i);
+    }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause(); });
+
+    image.hidden = true;
+    frame.append(video, playButton);
+    load(false).then(() => {
+        started = true;
+        if (motionOk) play(); else setPaused(true);
+        new MutationObserver(() => load(true).then(() => { if (!reel.classList.contains('is-paused')) play(); }).catch(() => {}))
+            .observe(root, { attributes: true, attributeFilter: ['class', 'lang'] });
+    }).catch(fallBack);
+})();
+
+function startReel() {
     const SLIDE_MS = 6000;
     const OUT_MS = 300;
 
@@ -198,7 +345,7 @@ if (mainDownload) {
     });
 
     go(0);
-})();
+}
 
 // Download window: [data-open-download] opens it; any [data-close-dialog], Esc or a click
 // on the backdrop closes it. Picking an option closes it too.

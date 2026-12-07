@@ -15,7 +15,7 @@ on:
     types: [release-changed]
   push:
     branches: ['kitvei-shots/**']
-    paths: ['tools/kitvei-shots/**', '.github/workflows/kitvei-screenshots.yml']
+    paths: ['tools/kitvei-shots/**', '!tools/kitvei-shots/movie.mjs', '.github/workflows/kitvei-screenshots.yml']
 
 permissions:
   contents: write
