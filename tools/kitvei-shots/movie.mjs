@@ -27,8 +27,12 @@ const pdfFile = opt('--pdf', '')
 const pdfPage = opt('--pdf-page', '1')
 const pdfWord = opt('--pdf-word', 'תשובה')
 const ffmpeg = opt('--ffmpeg', 'ffmpeg')
-const VIEW = { width: 1024, height: 640 }
-const SCALE = 1.25   // frames of 1280 x 800
+// Chrome's screencast sends frames at the page's own size, whatever the device scale: so the
+// window is 1440 x 900 and the app's own zoom (Settings: zoom) makes its interface as large as on
+// a laptop - the layout of a 1024 x 640 window, filmed sharp.
+const VIEW = { width: 1440, height: 900 }
+const SCALE = 1
+const APP_ZOOM = 1.40625
 
 fs.mkdirSync(out, { recursive: true })
 const logFile = path.join(out, 'log.txt')
@@ -112,7 +116,7 @@ function pageAids() {
     if (document.getElementById('kh-cursor')) return
     const c = document.createElement('div')
     c.id = 'kh-cursor'
-    c.innerHTML = '<svg width="22" height="28" viewBox="0 0 22 28"><path d="M2 2 L2 22 L7.5 17 L11 25.5 L14.5 24 L11 16 L18.5 16 Z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+    c.innerHTML = '<svg width="28" height="36" viewBox="0 0 22 28"><path d="M2 2 L2 22 L7.5 17 L11 25.5 L14.5 24 L11 16 L18.5 16 Z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'
     c.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;transform:translate(-100px,-100px);filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))'
     document.documentElement.appendChild(c)
     addEventListener('mousemove', (e) => { if (!c.isConnected) document.documentElement.appendChild(c); c.style.transform = `translate(${e.clientX - 2}px,${e.clientY - 2}px)` }, true)
@@ -144,7 +148,7 @@ const lessons = path.join(docs, 'שיעורים'), articles = path.join(docs, '�
 
 async function newContext(browser, lang, mode) {
   const context = await browser.newContext({ viewport: VIEW, deviceScaleFactor: SCALE, locale: lang === 'he' ? 'he-IL' : 'en-US' })
-  await context.addInitScript(([lang, mode]) => {
+  await context.addInitScript(([lang, mode, zoom]) => {
     localStorage.setItem('uiLanguage', lang)
     localStorage.setItem('kitvei-hakodesh.app.setupDone', 'true')
     localStorage.setItem('kitvei-hakodesh.app.termsAccepted', 'true')
@@ -153,8 +157,9 @@ async function newContext(browser, lang, mode) {
     localStorage.setItem('kitvei-hakodesh.censor.elokimMode', JSON.stringify('kuf'))
     localStorage.setItem('kitvei-hakodesh.censor.otherNamesMode', JSON.stringify(['adnai', 'el', 'shadai', 'yah', 'tzevaot', 'ehyeh']))
     localStorage.setItem('kitvei-hakodesh.bookView.autoSelectTopLine', 'true')
+    localStorage.setItem('kitvei-hakodesh.app.zoom', JSON.stringify(zoom))
     localStorage.setItem('kitvei-hakodesh.app.theme', JSON.stringify({ themePreset: `default-${mode}`, readingBackground: 'default' }))
-  }, [lang, mode])
+  }, [lang, mode, APP_ZOOM])
   await context.addInitScript(pageAids)
   const page = await context.newPage()
   page.on('console', (m) => { if (m.type() === 'error') log(`  console: ${m.text().slice(0, 200)}`) })
@@ -207,6 +212,21 @@ async function film(browser, lang, mode) {
   }
   await storeSet(page, 'settings', { userSpaceView: 'list' }).catch(() => {})
   await page.locator('input:visible').first().fill('')
+  // Opened once off camera, so on film they come up at once: the book, the PDF, the dictionary.
+  await page.evaluate((t) => window.__khTest.tabStore.openTab(t), { route: '/', title: '' })
+  await page.locator('input:visible').first().fill('בראשית')
+  await page.locator('.global-search-dropdown__list .global-search-dropdown__item').first().click({ timeout: 60_000 }).catch((e) => log(`  book warm-up: ${e.message}`))
+  await page.locator('.reading-column-line').first().waitFor({ timeout: 60_000 }).catch(() => {})
+  if (pdfFile) {
+    await page.evaluate((p) => window.__khTest.openLocalFile(p), pdfFile).catch(() => {})
+    await waitFor('pdf drawn', () => page.evaluate(() => [...document.querySelectorAll('.pdfViewer .page canvas')].some((c) => c.width > 0)), 90_000, 1000).catch(() => {})
+  }
+  await openTab(page, { route: '/widget', title: widgetTitle(lang, 'dict'), widgetId: 'dict' })
+  await sleep(2000)
+  const dictInput = page.locator('.dict-search-input:visible').first()
+  await dictInput.fill('חסד').then(() => dictInput.press('Enter')).catch(() => {})
+  await sleep(8000)
+  await dictInput.fill('').catch(() => {})
   await openTab(page, { route: '/', title: '' })
   await sleep(3000)
 
@@ -470,6 +490,7 @@ async function film(browser, lang, mode) {
     await sleep(2000)
     await click(page.locator('.dict-search-input:visible').first())
     await type('חסד', 120); await page.keyboard.press('Enter')
+    await waitFor('dictionary entry', () => page.evaluate(() => document.body.innerText.includes('המכלול') || document.body.innerText.includes('מילון עברי')), 20_000, 300).catch(() => {})
     await sleep(3500)
     await openTab(page, { route: '/widget', title: widgetTitle(lang, 'calendar'), widgetId: 'calendar' })
     await sleep(1500)
@@ -512,7 +533,7 @@ async function film(browser, lang, mode) {
   const json = chapters.map((c) => ({ shot: c.shot, t: Math.max(0, +(c.t - shift).toFixed(2)) }))
   fs.writeFileSync(path.join(out, `${set}.json`), JSON.stringify(json))
   execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile,
-    '-vf', 'fps=30,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-movflags', '+faststart',
+    '-vf', 'fps=30,scale=in_range=pc:out_range=tv,format=yuv420p', '-color_range', 'tv', '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-movflags', '+faststart',
     path.join(out, `${set}.mp4`)], { stdio: 'inherit' })
   fs.copyFileSync(frames[Math.min(5, frames.length - 1)].file, path.join(out, `${set}.jpg`))
   log(`  movie ${set}: ${frames.length} frames, ${(end - start).toFixed(0)} s, ${chapters.length} chapters`)
