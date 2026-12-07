@@ -265,8 +265,15 @@ for (const set of sets) {
     await openTab({ route: '/books', title: '' })
     await sleep(2500)
     const input = page.locator('input:visible').first()
-    await input.click(); await input.fill('בראשית פרק ג')
-    await sleep(5000)
+    // The catalog loads in the background at start: type again until the hits are listed.
+    const none = L(lang, 'bookCatalog', 'noResults')
+    for (let i = 0; i < 12; i++) {
+      await input.click(); await input.fill(''); await input.fill('בראשית פרק ג')
+      await sleep(5000)
+      const empty = await page.getByText(none, { exact: true }).first().isVisible().catch(() => false)
+      if (!empty) break
+      log('  catalog not ready, again')
+    }
   })
 
 
@@ -430,7 +437,16 @@ for (const set of sets) {
   // The editing tools: highlight, notes, drawing, signature, eraser, blur, crop...
   await shot('pdf-edit', async () => {
     await page.keyboard.press('Escape').catch(() => {})
+    // Back on the PDF tab, focus inside the viewer: outside it Alt+5 is the app's own shortcut.
+    await page.evaluate(() => {
+      const s = window.__khTest.tabStore
+      const t = s.tabs.find((x) => /\.pdf$/i.test(x.title || ''))
+      if (t) s.switchTab(t.id)
+    })
+    await sleep(1500)
+    await page.locator('.pdfViewer').first().click({ position: { x: 300, y: 300 } }).catch(() => {})
     await page.keyboard.press('Alt+5')   // the results panel closed again
+    await sleep(800)
     await pdfTitle('toggleEdit').click({ timeout: 8000 })
     await sleep(1000)
     const box = page.locator(`input[aria-label="${L(lang, 'pdfReader', 'pageNumber')}"]:visible`).first()
