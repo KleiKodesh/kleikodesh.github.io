@@ -89,16 +89,15 @@ if (mainDownload) {
 // data-desc-en = description, by page language) and
 // the part it belongs to (data-part) lights up. Each picture holds for SLIDE_MS; the
 // current dot fills up meanwhile. Hovering pauses; dots and parts jump.
-// The movie: a reel with data-movie="<dir>" plays <dir>/<he|en>-<light|dark>.mp4 instead of the
-// pictures - a recorded walk through the app (tools/kitvei-shots/movie.mjs). Its chapters
-// (<dir>/<lang>-<theme>.json: [{ shot, t }]) name pictures of #slides: while a chapter plays,
-// the hero text tells that picture's story, its part lights up and its dot fills. Dots and parts
-// jump to a chapter; a click on the movie pauses it. With no movie (or reduced motion asking for
-// stillness, until the visitor presses play) the pictures are the slideshow below.
+// The movie: a reel with data-movie="<dir>" plays a recorded walk through the app
+// (tools/kitvei-shots/movie.mjs) as moving pictures: <dir>/<he|en>-<light|dark>/<i>.webp, one
+// animated WebP per chapter of <dir>/<lang>-<theme>.json ([{ shot, t }], times in seconds of film).
+// A subtitle names the chapter, its part lights up, a bar shows the place; parts and the bar jump.
 (function startMovie() {
     const reel = document.querySelector('[data-reel][data-movie]');
     if (!reel) return startReel();
     const dir = reel.dataset.movie;
+    const SPEED = 1.25;   // the pictures already run at this speed (tools/kitvei-shots/anim.mjs)
     const pictures = [...document.querySelectorAll('#slides img')];
     const byShot = new Map(pictures.map(p => [p.dataset.shot, p]));
     const frame = reel.querySelector('.reel__frame');
@@ -109,17 +108,6 @@ if (mainDownload) {
     const titleOf = picture => t(picture.alt, picture.dataset.titleEn || picture.alt);
     const variant = () => `${dir}/${root.lang.startsWith('en') ? 'en' : 'he'}-${root.classList.contains('dark') ? 'dark' : 'light'}`;
 
-    const video = document.createElement('video');
-    video.muted = true;
-    video.playsInline = true;
-    video.loop = true;
-    video.preload = 'auto';
-    video.setAttribute('aria-hidden', 'true');
-    // The film runs a little faster than it was recorded (SPEED x).
-    const SPEED = 1.25;
-    video.defaultPlaybackRate = SPEED;
-    video.playbackRate = SPEED;
-    // A subtitle on the film says what it shows; a thin bar below shows where the film is.
     const caption = document.createElement('div');
     caption.className = 'reel__caption';
     caption.setAttribute('aria-live', 'polite');
@@ -131,121 +119,112 @@ if (mainDownload) {
     const fill = document.createElement('div');
     fill.className = 'reel__fill';
     bar.appendChild(fill);
-    let chapters = [];
-    let current = -1;
-    let started = false;
 
-    const fallBack = () => {
-        if (started) return;
-        started = true;
-        video.remove(); playButton.remove(); caption.remove(); bar.remove();
-        image.hidden = false;
-        dots.hidden = false;
-        document.body.classList.remove('has-movie');
-        startReel();
+    let base = '', chapters = [], total = 0;   // chapters: { i, shot, start, length } in seconds on screen
+    let current = -1, startedAt = 0, offset = 0, paused = true, timer = 0, url = '';
+    const blobs = new Map();
+    const fetchChapter = c => {
+        const key = `${base}/${c.i}.webp`;
+        if (!blobs.has(key)) blobs.set(key, fetch(key).then(r => { if (!r.ok) throw new Error(key); return r.blob(); }));
+        return blobs.get(key);
     };
 
-    // The chapters that name a picture; the rest belong to the chapter before them.
-    async function loadChapters(base) {
-        const response = await fetch(base + '.json');
-        if (!response.ok) throw new Error('no chapters');
-        const list = (await response.json()).filter(c => byShot.has(c.shot));
-        return list.filter((c, i) => i === 0 || c.shot !== list[i - 1].shot);
-    }
-
-    function show(index) {
-        if (index === current || !chapters[index]) return;
-        current = index;
+    function caption_(index) {
         const picture = byShot.get(chapters[index].shot);
+        if (!picture) return;
         caption.classList.remove('is-shown');
         setTimeout(() => { caption.textContent = titleOf(picture); caption.classList.add('is-shown'); }, motionOk ? 180 : 0);
         parts.forEach(p => p.classList.toggle('is-current', p.dataset.part === picture.dataset.part));
     }
-    const chapterAt = time => {
-        let i = 0;
-        while (i + 1 < chapters.length && chapters[i + 1].t <= time + 0.05) i++;
-        return i;
+    // Shows chapter index from its start (a fresh picture URL restarts the animation).
+    async function go(index) {
+        clearTimeout(timer);
+        index = (index + chapters.length) % chapters.length;
+        const c = chapters[index];
+        const blob = await fetchChapter(c).catch(() => null);
+        if (chapters[index] !== c) return;
+        if (index !== current && byShot.get(c.shot) !== byShot.get(chapters[current]?.shot)) caption_(index);
+        current = index;
+        if (url) URL.revokeObjectURL(url);
+        url = blob ? URL.createObjectURL(blob) : '';
+        if (url) { image.src = url; if (paused) image.decode().then(freeze, () => {}); }
+        startedAt = performance.now(); offset = 0;
+        fetchChapter(chapters[(index + 1) % chapters.length]).catch(() => {});
+        if (!paused) timer = setTimeout(() => go(index + 1), c.length * 1000);
+    }
+    const now = () => current < 0 ? 0 : chapters[current].start + (paused ? offset : offset + (performance.now() - startedAt) / 1000);
+    function setPaused(p) {
+        paused = p;
+        reel.classList.toggle('is-paused', p);
+        playButton.hidden = !p;
+        playButton.setAttribute('aria-label', t('הפעלה', 'Play'));
+    }
+    // Playing again starts the chapter over (an animated picture cannot resume midway).
+    function play() { setPaused(false); go(current < 0 ? 0 : current); }
+    // Pausing freezes the picture where it is (its current frame, drawn once).
+    const freeze = () => {
+        if (!image.naturalWidth) return;
+        const c = document.createElement('canvas');
+        c.width = image.naturalWidth; c.height = image.naturalHeight;
+        c.getContext('2d').drawImage(image, 0, 0);
+        image.src = c.toDataURL('image/jpeg', 0.9);
     };
-    const seek = time => { video.currentTime = time; current = -1; show(chapterAt(time)); play(); };
+    function pause() { clearTimeout(timer); offset = (performance.now() - startedAt) / 1000; setPaused(true); freeze(); }
+    const chapterAt = time => { let i = 0; while (i + 1 < chapters.length && chapters[i + 1].start <= time + 0.05) i++; return i; };
 
     function buildTicks() {
         bar.querySelectorAll('.reel__tick').forEach(n => n.remove());
-        if (!video.duration) return;
-        chapters.slice(1).forEach(c => {
+        chapters.forEach((c, i) => {
+            if (!i || byShot.get(c.shot) === byShot.get(chapters[i - 1].shot)) return;
             const tick = document.createElement('span');
             tick.className = 'reel__tick';
-            tick.style.insetInlineStart = (100 * c.t / video.duration) + '%';
+            tick.style.insetInlineStart = (100 * c.start / total) + '%';
             bar.appendChild(tick);
         });
     }
-    // the bar runs left to right in English, right to left in Hebrew, as the page reads
     bar.addEventListener('click', e => {
-        if (!video.duration) return;
         const r = bar.getBoundingClientRect();
         const k = root.dir === 'rtl' ? (r.right - e.clientX) / r.width : (e.clientX - r.left) / r.width;
-        seek(Math.max(0, Math.min(1, k)) * video.duration);
+        setPaused(false); go(chapterAt(Math.max(0, Math.min(1, k)) * total));
     });
-    const tickBar = () => {
-        if (video.duration) fill.style.width = (100 * video.currentTime / video.duration) + '%';
-        requestAnimationFrame(tickBar);
-    };
+    const tickBar = () => { if (total) fill.style.width = (100 * Math.min(1, now() / total)) + '%'; requestAnimationFrame(tickBar); };
 
-    function play() {
-        video.play().then(() => setPaused(false)).catch(() => setPaused(true));
-    }
-    function setPaused(paused) {
-        reel.classList.toggle('is-paused', paused);
-        playButton.hidden = !paused;
-        playButton.setAttribute('aria-label', t('הפעלה', 'Play'));
-    }
-
-    // Language or theme switched: the matching film, at the same place in the walk.
-    let loaded = '';
-    async function load(keepPlace) {
-        const base = variant();
-        if (base === loaded) { const i = current; current = -1; show(i); return; }
-        loaded = base;
-        const place = keepPlace && current >= 0 ? { index: current, into: video.currentTime - chapters[current].t } : null;
-        const list = await loadChapters(base);
-        const ready = new Promise((resolve, reject) => {
-            video.addEventListener('loadedmetadata', resolve, { once: true });
-            video.addEventListener('error', reject, { once: true });
-        });
-        video.poster = base + '.jpg';
-        video.src = base + '.mp4';
-        await ready;
-        video.playbackRate = SPEED;
-        chapters = list;
+    async function load() {
+        const next = variant();
+        if (next === base) { const i = current; current = -1; if (i >= 0) { caption_(i); current = i; } return; }
+        const response = await fetch(next + '.json');
+        if (!response.ok) return;
+        const list = await response.json();
+        const keepShot = chapters[current]?.shot;
+        base = next; blobs.clear();
+        chapters = list.map((c, i) => ({ i, shot: c.shot, t: c.t, end: i + 1 < list.length ? list[i + 1].t : null }))
+            .filter(c => c.end === null || c.end - c.t >= 0.2);
+        // the last chapter's length comes from the picture's own end: assume the walk's last step is short
+        chapters.forEach(c => { c.length = ((c.end ?? c.t + 6) - c.t) / SPEED; });
+        total = 0; chapters.forEach(c => { c.start = total; total += c.length; });
         buildTicks();
+        const i = keepShot ? Math.max(0, chapters.findIndex(c => c.shot === keepShot)) : 0;
         current = -1;
-        if (place && chapters[place.index]) video.currentTime = chapters[place.index].t + Math.max(0, place.into);
-        show(chapterAt(video.currentTime));
+        await go(i);
     }
 
-    video.addEventListener('timeupdate', () => show(chapterAt(video.currentTime)));
-    video.addEventListener('seeked', () => { current = -1; show(chapterAt(video.currentTime)); });
-    video.addEventListener('pause', () => setPaused(true));
-    video.addEventListener('play', () => setPaused(false));
-    video.addEventListener('click', () => (video.paused ? play() : video.pause()));
+    image.addEventListener('click', () => (paused ? play() : pause()));
     playButton.addEventListener('click', play);
     parts.forEach(part => part.addEventListener('click', () => {
-        const i = chapters.findIndex(c => byShot.get(c.shot).dataset.part === part.dataset.part);
-        if (i >= 0) seek(chapters[i].t + 0.01);
+        const i = chapters.findIndex(c => byShot.get(c.shot)?.dataset.part === part.dataset.part);
+        if (i >= 0) { setPaused(false); go(i); }
     }));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && !paused) pause(); });
 
-    image.hidden = true;
     dots.hidden = true;
     document.body.classList.add('has-movie');
-    frame.append(video, caption, playButton);
+    frame.append(caption, playButton);
     dots.after(bar);
-    load(false).then(() => {
-        started = true;
+    setPaused(!motionOk);
+    load().then(() => {
         requestAnimationFrame(tickBar);
-        if (motionOk) play(); else setPaused(true);
-        new MutationObserver(() => load(true).then(() => { if (!reel.classList.contains('is-paused')) play(); }).catch(() => {}))
-            .observe(root, { attributes: true, attributeFilter: ['class', 'lang'] });
-    }).catch(fallBack);
+        new MutationObserver(() => load()).observe(root, { attributes: true, attributeFilter: ['class', 'lang'] });
+    });
 })();
 
 function startReel() {

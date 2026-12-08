@@ -115,12 +115,15 @@ jobs:
           mkdir -p videos/kitvei
           for f in "$RUNNER_TEMP"/movie/*-*.mp4; do
             b=$(basename "$f" .mp4)
-            cp "$f" "videos/kitvei/$b.mp4"; cp "$RUNNER_TEMP/movie/$b.json" "videos/kitvei/$b.json"; cp "$RUNNER_TEMP/movie/$b.jpg" "videos/kitvei/$b.jpg"
+            cp "$f" "videos/kitvei/$b.mp4"; cp "$RUNNER_TEMP/movie/$b.json" "videos/kitvei/$b.json"
           done
+          export PATH="$PATH:/c/ProgramData/chocolatey/bin"
+          node tools/kitvei-shots/anim.mjs videos/kitvei
+          rm -f videos/kitvei/*.mp4 videos/kitvei/*.jpg
           ls -l videos/kitvei
-          git add videos/kitvei
+          git add -A videos/kitvei
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Kitvei Hakodesh movie: $(ls videos/kitvei/*.mp4 | wc -l) films"
+          git commit -m "Kitvei Hakodesh movie: $(ls -d videos/kitvei/*/ | wc -l) films"
           git pull --rebase -q && git push
