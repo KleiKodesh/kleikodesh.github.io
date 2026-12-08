@@ -90,6 +90,7 @@ jobs:
           SETS: ${{ github.event.inputs.sets || 'he-light,he-dark,en-light,en-dark' }}
         run: |
           export PATH="$PATH:/c/ProgramData/chocolatey/bin"
+          npm i --no-save --no-audit --no-fund sharp@0.34 > /dev/null
           cp ../../../site/tools/kitvei-shots/movie.mjs ./kitvei-movie.mjs
           node kitvei-movie.mjs --url http://localhost:5173 --out "$RUNNER_TEMP/movie" --sets "$SETS" \
             --pdf "$USERPROFILE\\Documents\\שיעורים\\שערי תשובה - וילנא.pdf" --pdf-page 8 --pdf-word מרירות

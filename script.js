@@ -104,13 +104,9 @@ if (mainDownload) {
     const frame = reel.querySelector('.reel__frame');
     const image = frame.querySelector('img');
     const dots = reel.querySelector('.reel__dots');
-    const tell = document.querySelector('.tell');
-    const tellTitle = tell?.querySelector('.tell__title');
-    const tellText = tell?.querySelector('.tell__text');
     const parts = [...document.querySelectorAll('.parts [data-part]')];
     const motionOk = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const titleOf = picture => t(picture.alt, picture.dataset.titleEn || picture.alt);
-    const descOf = picture => t(picture.dataset.desc || '', picture.dataset.descEn || picture.dataset.desc || '');
     const variant = () => `${dir}/${root.lang.startsWith('en') ? 'en' : 'he'}-${root.classList.contains('dark') ? 'dark' : 'light'}`;
 
     const video = document.createElement('video');
@@ -118,14 +114,23 @@ if (mainDownload) {
     video.playsInline = true;
     video.loop = true;
     video.preload = 'auto';
-    // The film is recorded at a person's pace; on the page it runs faster (SPEED x).
-    const SPEED = 1.75;
+    video.setAttribute('aria-hidden', 'true');
+    // The film runs a little faster than it was recorded (SPEED x).
+    const SPEED = 1.25;
     video.defaultPlaybackRate = SPEED;
     video.playbackRate = SPEED;
-    video.setAttribute('aria-hidden', 'true');
+    // A subtitle on the film says what it shows; a thin bar below shows where the film is.
+    const caption = document.createElement('div');
+    caption.className = 'reel__caption';
+    caption.setAttribute('aria-live', 'polite');
     const playButton = document.createElement('button');
     playButton.type = 'button';
     playButton.className = 'reel__play';
+    const bar = document.createElement('div');
+    bar.className = 'reel__bar';
+    const fill = document.createElement('div');
+    fill.className = 'reel__fill';
+    bar.appendChild(fill);
     let chapters = [];
     let current = -1;
     let started = false;
@@ -133,8 +138,10 @@ if (mainDownload) {
     const fallBack = () => {
         if (started) return;
         started = true;
-        video.remove(); playButton.remove();
+        video.remove(); playButton.remove(); caption.remove(); bar.remove();
         image.hidden = false;
+        dots.hidden = false;
+        document.body.classList.remove('has-movie');
         startReel();
     };
 
@@ -150,42 +157,38 @@ if (mainDownload) {
         if (index === current || !chapters[index]) return;
         current = index;
         const picture = byShot.get(chapters[index].shot);
-        if (tellTitle) tellTitle.textContent = titleOf(picture);
-        if (tellText) tellText.textContent = descOf(picture);
+        caption.classList.remove('is-shown');
+        setTimeout(() => { caption.textContent = titleOf(picture); caption.classList.add('is-shown'); }, motionOk ? 180 : 0);
         parts.forEach(p => p.classList.toggle('is-current', p.dataset.part === picture.dataset.part));
-        [...dots.children].forEach((dot, i) => dot.classList.toggle('is-current', i === index));
-        // the dot fills over the chapter, from where the movie is in it
-        const end = chapters[index + 1]?.t ?? video.duration;
-        reel.style.setProperty('--slide-ms', Math.max(0.5, (end - chapters[index].t) / (video.playbackRate || 1)) + 's');
-        reel.style.setProperty('--slide-delay', -Math.max(0, video.currentTime - chapters[index].t) + 's');
-        dots.classList.remove('is-entering'); void dots.offsetWidth; dots.classList.add('is-entering');
-        if (tell && motionOk) { tell.classList.remove('is-entering'); void tell.offsetWidth; tell.classList.add('is-entering'); }
     }
     const chapterAt = time => {
         let i = 0;
         while (i + 1 < chapters.length && chapters[i + 1].t <= time + 0.05) i++;
         return i;
     };
-    const seekTo = index => {
-        if (!chapters[index]) return;
-        video.currentTime = chapters[index].t + 0.01;
-        current = -1;
-        show(index);
-        play();
-    };
+    const seek = time => { video.currentTime = time; current = -1; show(chapterAt(time)); play(); };
 
-    function buildDots() {
-        dots.replaceChildren();
-        chapters.forEach((c, i) => {
-            const dot = document.createElement('button');
-            dot.type = 'button';
-            dot.setAttribute('aria-label', titleOf(byShot.get(c.shot)));
-            dot.addEventListener('click', () => seekTo(i));
-            dots.appendChild(dot);
+    function buildTicks() {
+        bar.querySelectorAll('.reel__tick').forEach(n => n.remove());
+        if (!video.duration) return;
+        chapters.slice(1).forEach(c => {
+            const tick = document.createElement('span');
+            tick.className = 'reel__tick';
+            tick.style.insetInlineStart = (100 * c.t / video.duration) + '%';
+            bar.appendChild(tick);
         });
     }
-
-    const buildDotLabels = () => [...dots.children].forEach((dot, i) => dot.setAttribute('aria-label', titleOf(byShot.get(chapters[i].shot))));
+    // the bar runs left to right in English, right to left in Hebrew, as the page reads
+    bar.addEventListener('click', e => {
+        if (!video.duration) return;
+        const r = bar.getBoundingClientRect();
+        const k = root.dir === 'rtl' ? (r.right - e.clientX) / r.width : (e.clientX - r.left) / r.width;
+        seek(Math.max(0, Math.min(1, k)) * video.duration);
+    });
+    const tickBar = () => {
+        if (video.duration) fill.style.width = (100 * video.currentTime / video.duration) + '%';
+        requestAnimationFrame(tickBar);
+    };
 
     function play() {
         video.play().then(() => setPaused(false)).catch(() => setPaused(true));
@@ -196,11 +199,11 @@ if (mainDownload) {
         playButton.setAttribute('aria-label', t('הפעלה', 'Play'));
     }
 
-    // Language or theme switched: the matching movie, at the same chapter.
+    // Language or theme switched: the matching film, at the same place in the walk.
     let loaded = '';
     async function load(keepPlace) {
         const base = variant();
-        if (base === loaded) { const i = current; current = -1; show(i); buildDotLabels(); return; }
+        if (base === loaded) { const i = current; current = -1; show(i); return; }
         loaded = base;
         const place = keepPlace && current >= 0 ? { index: current, into: video.currentTime - chapters[current].t } : null;
         const list = await loadChapters(base);
@@ -213,7 +216,7 @@ if (mainDownload) {
         await ready;
         video.playbackRate = SPEED;
         chapters = list;
-        buildDots();
+        buildTicks();
         current = -1;
         if (place && chapters[place.index]) video.currentTime = chapters[place.index].t + Math.max(0, place.into);
         show(chapterAt(video.currentTime));
@@ -227,14 +230,18 @@ if (mainDownload) {
     playButton.addEventListener('click', play);
     parts.forEach(part => part.addEventListener('click', () => {
         const i = chapters.findIndex(c => byShot.get(c.shot).dataset.part === part.dataset.part);
-        if (i >= 0) seekTo(i);
+        if (i >= 0) seek(chapters[i].t + 0.01);
     }));
     document.addEventListener('visibilitychange', () => { if (document.hidden) video.pause(); });
 
     image.hidden = true;
-    frame.append(video, playButton);
+    dots.hidden = true;
+    document.body.classList.add('has-movie');
+    frame.append(video, caption, playButton);
+    dots.after(bar);
     load(false).then(() => {
         started = true;
+        requestAnimationFrame(tickBar);
         if (motionOk) play(); else setPaused(true);
         new MutationObserver(() => load(true).then(() => { if (!reel.classList.contains('is-paused')) play(); }).catch(() => {}))
             .observe(root, { attributes: true, attributeFilter: ['class', 'lang'] });

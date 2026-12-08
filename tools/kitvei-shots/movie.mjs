@@ -15,7 +15,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { execFileSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { chromium } from 'playwright'
 
 const argv = process.argv.slice(2)
@@ -28,11 +28,15 @@ const pdfPage = opt('--pdf-page', '1')
 const pdfWord = opt('--pdf-word', 'תשובה')
 const ffmpeg = opt('--ffmpeg', 'ffmpeg')
 // Chrome's screencast sends frames at the page's own size, whatever the device scale: so the
-// window is 1440 x 900 and the app's own zoom (Settings: zoom) makes its interface as large as on
-// a laptop - the layout of a 1024 x 640 window, filmed sharp.
-const VIEW = { width: 1440, height: 900 }
+// window is 1920 x 1200 and the app's own zoom (Settings: zoom) makes its interface as large as on
+// a laptop - the layout of a 1024 x 640 window, filmed sharp. The film itself is 1440 x 900: the
+// camera (render below) moves over the recording and zooms in up to 1.33 x with no loss.
+const VIEW = { width: 1920, height: 1200 }
 const SCALE = 1
-const APP_ZOOM = 1.40625
+const APP_ZOOM = 1.875
+const OUT = { width: 1440, height: 900 }
+const FPS = 30
+const STILL_MAX = 1.1   // seconds: a still screen is held no longer than this (camera moves aside)
 
 fs.mkdirSync(out, { recursive: true })
 const logFile = path.join(out, 'log.txt')
@@ -244,13 +248,20 @@ async function film(browser, lang, mode) {
     if (cutFrom) return
     const file = path.join(frameDir, `f${String(frames.length).padStart(6, '0')}.jpg`)
     fs.writeFileSync(file, Buffer.from(f.data, 'base64'))
-    frames.push({ file, t: f.metadata.timestamp - cutTotal })
+    frames.push({ file, t: f.metadata.timestamp - start - cutTotal })
   })
   await page.mouse.move(VIEW.width / 2, VIEW.height / 2)
-  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: VIEW.width * SCALE, maxHeight: VIEW.height * SCALE, everyNthFrame: 1 })
   const start = Date.now() / 1000
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: VIEW.width * SCALE, maxHeight: VIEW.height * SCALE, everyNthFrame: 1 })
+  // One clock for frames, chapters, the mouse and the camera: seconds of film so far.
+  const clock = () => Date.now() / 1000 - start - cutTotal
   const chapters = []
-  const chapter = (shot) => { chapters.push({ shot, t: +(Date.now() / 1000 - start - cutTotal).toFixed(2) }); log(`  ${shot}`) }
+  const chapter = (shot) => { chapters.push({ shot, t: clock() }); log(`  ${shot}`) }
+  // The camera's notes: where the mouse is, and how close to be (zoom 1 = the whole window).
+  const mouse = [{ t: 0, x: VIEW.width / 2, y: VIEW.height / 2 }]
+  const shots = []   // { t, z, until }: the latest that still holds wins; none = the whole window
+  const closeUp = (z, seconds) => { const t = clock(); shots.push({ t, z, until: t + seconds }) }
+  const wide = (seconds = 1.5) => closeUp(1, seconds)
 
   // ---- a person at the mouse
   let at = { x: VIEW.width / 2, y: VIEW.height / 2 }
@@ -259,7 +270,9 @@ async function film(browser, lang, mode) {
     const steps = Math.max(10, Math.min(40, Math.round(d / 14)))
     for (let i = 1; i <= steps; i++) {
       const k = i / steps, e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2
-      await page.mouse.move(at.x + (x - at.x) * e, at.y + (y - at.y) * e)
+      const p = { x: at.x + (x - at.x) * e, y: at.y + (y - at.y) * e }
+      await page.mouse.move(p.x, p.y)
+      mouse.push({ t: clock(), ...p })
       await sleep(14)
     }
     at = { x, y }
@@ -274,15 +287,23 @@ async function film(browser, lang, mode) {
   }
   const click = async (loc, o = {}) => {
     await point(loc, o)
+    if (o.zoom !== 0) closeUp(o.zoom ?? 1.3, o.hold ?? 1.8)
     await sleep(220)
     await page.mouse.click(at.x, at.y, { button: o.button ?? 'left', clickCount: o.clickCount ?? 1 })
     await sleep(o.after ?? 600)
   }
-  const type = async (text, delay = 75) => { await page.keyboard.type(text, { delay }); await sleep(400) }
+  // Typing: the camera comes close to the field (the mouse rests on it) for the words and a moment after.
+  const type = async (text, delay = 75) => {
+    closeUp(1.33, (text.length * delay) / 1000 + 1.6)
+    await page.keyboard.type(text, { delay }); await sleep(400)
+  }
+  // Scrolling shows the page: the camera stands back.
+  const wheel = async (dy, pause) => { wide(pause / 1000 + 0.6); await page.mouse.wheel(0, dy); await sleep(pause) }
   const rail = (key) => page.locator(`.nav-sidebar .nav-btn[title^="${L(lang, 'layout', `nav.${key}.label`)}"]`).first()
   const drift = async () => { await glide(at.x + 60, at.y + 30); await sleep(300) }
   const scene = async (shot, fn) => {
     chapter(shot)
+    wide(0.4)
     try { await fn() } catch (e) { log(`  FAIL ${shot}: ${e.message.split('\n')[0]}`) }
     if (cutFrom) await resume()
   }
@@ -314,8 +335,8 @@ async function film(browser, lang, mode) {
     await page.locator('.reading-column-line').first().waitFor({ timeout: 30_000 }).catch(() => {})
     await sleep(2500)
     await glide(VIEW.width * 0.5, VIEW.height * 0.55)
-    await page.mouse.wheel(0, 260); await sleep(1600)
-    await page.mouse.wheel(0, -260); await sleep(1000)
+    await wheel(260, 1600)
+    await wheel(-260, 1000)
   })
 
   // 4. The commentary beside the text, following the verse picked.
@@ -351,6 +372,7 @@ async function film(browser, lang, mode) {
     }
     await point(line, { fx: 0.55, fy: 0.25, timeout: 5000 }).catch(async () => { await glide(VIEW.width * 0.45, VIEW.height * 0.4) })
     await sleep(300)
+    closeUp(1.33, 6)
     await page.mouse.dblclick(at.x, at.y); await sleep(700)
     await page.mouse.click(at.x, at.y, { button: 'right' }); await sleep(1800)
     await click(page.getByText(L(lang, 'bookView', 'annotation.addNote'), { exact: true }).last(), { after: 900 })
@@ -419,8 +441,8 @@ async function film(browser, lang, mode) {
     await waitFor('search results', async () => (await hits(page)) > 3, 10 * 60_000, 1000)
     await sleep(2500)
     await glide(VIEW.width * 0.5, VIEW.height * 0.6)
-    await page.mouse.wheel(0, 300); await sleep(1800)
-    await page.mouse.wheel(0, -300); await sleep(800)
+    await wheel(300, 1800)
+    await wheel(-300, 800)
   })
   await scene('search-options', async () => {
     await click(page.locator(`[title="${L(lang, 'fullTextSearch', 'bar.searchOptions')}"]`).first(), { after: 3000 })
@@ -449,7 +471,7 @@ async function film(browser, lang, mode) {
     await page.locator(`[title="${L(lang, 'fastDocView', 'toc')}"]:not([inert])`).first().click({ timeout: 5000 }).catch(() => {})
     await glide(VIEW.width * 0.45, VIEW.height * 0.55)
     await sleep(1500)
-    await page.mouse.wheel(0, 500); await sleep(2500)
+    await wheel(500, 2500)
   })
 
   // 15. A scanned book in the PDF viewer, searched in Hebrew, and its editing tools.
@@ -525,7 +547,7 @@ async function film(browser, lang, mode) {
   await scene('settings', async () => {
     await click(page.locator(`.nav-sidebar .nav-btn[title^="${L(lang, 'layout', 'nav.settings.label')}"]`).first(), { after: 2000 })
     await glide(VIEW.width * 0.5, VIEW.height * 0.6)
-    await page.mouse.wheel(0, 400); await sleep(2000)
+    await wheel(400, 2000)
   })
   await scene('home', async () => {
     await openTab(page, { route: '/', title: '' })
@@ -533,30 +555,83 @@ async function film(browser, lang, mode) {
     await sleep(3000)
   })
 
-  const end = Date.now() / 1000 - cutTotal
+  const end = clock()
   await cdp.send('Page.stopScreencast').catch(() => {})
   await sleep(500)
   await context.close()
-
-  // ---- the movie: each frame held until the next one came
   if (frames.length < 2) throw new Error('no frames')
-  const list = []
-  frames.forEach((f, i) => {
-    const next = i + 1 < frames.length ? frames[i + 1].t : end
-    list.push(`file '${f.file.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`, `duration ${Math.max(0.001, next - f.t).toFixed(4)}`)
-  })
-  list.push(`file '${frames.at(-1).file.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`)
-  const listFile = path.join(frameDir, 'list.txt')
-  fs.writeFileSync(listFile, list.join('\n'))
-  // the chapters on the frames' own clock
-  const shift = frames[0].t - start
-  const json = chapters.map((c) => ({ shot: c.shot, t: Math.max(0, +(c.t - shift).toFixed(2)) }))
-  fs.writeFileSync(path.join(out, `${set}.json`), JSON.stringify(json))
-  execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile,
-    '-vf', 'fps=30,scale=in_range=pc:out_range=tv,format=yuv420p', '-color_range', 'tv', '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-movflags', '+faststart',
-    path.join(out, `${set}.mp4`)], { stdio: 'inherit' })
-  fs.copyFileSync(frames[Math.min(5, frames.length - 1)].file, path.join(out, `${set}.jpg`))
-  log(`  movie ${set}: ${frames.length} frames, ${(end - start).toFixed(0)} s, ${chapters.length} chapters`)
+  await render(set, frames.filter((f) => f.t >= 0), chapters, mouse, shots, end)
+  log(`  movie ${set}: ${frames.length} frames, ${end.toFixed(0)} s, ${chapters.length} chapters`)
+}
+
+/**
+ * The film: a camera over the recording. It follows the mouse, comes close while the visitor's
+ * hand is busy (a click, typing) and stands back to show a page; it moves smoothly, like a hand
+ * on a camera, never in jumps. Time where the screen stands still is shortened to STILL_MAX.
+ */
+async function render(set, frames, chapters, mouse, shots, end) {
+  const { default: sharp } = await import('sharp')
+  // Recorded time -> film time: every still stretch longer than STILL_MAX is shortened.
+  const src = [0], dst = [0]
+  const times = [...frames.map((f) => f.t), end]
+  for (let i = 0; i + 1 < times.length; i++) {
+    const a = Math.max(times[i], 0), b = times[i + 1]
+    if (b <= a) continue
+    const last = dst.at(-1) + (a - src.at(-1))
+    src.push(a, b); dst.push(last, last + Math.min(b - a, STILL_MAX))
+  }
+  const toFilm = (t) => {
+    let i = 1
+    while (i < src.length && src[i] < t) i++
+    if (i >= src.length) return dst.at(-1)
+    const k = src[i] === src[i - 1] ? 0 : (t - src[i - 1]) / (src[i] - src[i - 1])
+    return dst[i - 1] + k * (dst[i] - dst[i - 1])
+  }
+  const toRecord = (t) => {
+    let i = 1
+    while (i < dst.length && dst[i] < t) i++
+    if (i >= dst.length) return src.at(-1)
+    const k = dst[i] === dst[i - 1] ? 0 : (t - dst[i - 1]) / (dst[i] - dst[i - 1])
+    return src[i - 1] + k * (src[i] - src[i - 1])
+  }
+  const length = toFilm(end)
+  fs.writeFileSync(path.join(out, `${set}.json`), JSON.stringify(chapters.map((c) => ({ shot: c.shot, t: +toFilm(Math.max(0, c.t)).toFixed(2) }))))
+
+  const mouseAt = (t) => {
+    let i = 0
+    while (i + 1 < mouse.length && mouse[i + 1].t <= t) i++
+    return mouse[i]
+  }
+  const zoomAt = (t) => {
+    let z = 1, from = -1
+    for (const s of shots) if (s.t <= t && t < s.until && s.t > from) { z = s.z; from = s.t }
+    return z
+  }
+  const W = VIEW.width, H = VIEW.height
+  const ff = spawn(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
+    '-vf', 'scale=in_range=pc:out_range=tv,format=yuv420p', '-color_range', 'tv',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-movflags', '+faststart', path.join(out, `${set}.mp4`)], { stdio: ['pipe', 'inherit', 'inherit'] })
+  const done = new Promise((resolve, reject) => ff.on('close', (c) => (c === 0 ? resolve() : reject(new Error(`ffmpeg ${c}`)))))
+  let z = 1, cx = W / 2, cy = H / 2, f = 0
+  const n = Math.ceil(length * FPS)
+  for (let k = 0; k < n; k++) {
+    const t = toRecord(k / FPS)
+    while (f + 1 < frames.length && frames[f + 1].t <= t) f++
+    // the camera eases toward where it should be: zoom over ~0.5 s, aim over ~0.4 s
+    const zt = zoomAt(t), m = mouseAt(t)
+    z += (zt - z) * 0.09
+    const tx = zt > 1.01 ? m.x : W / 2, ty = zt > 1.01 ? m.y : H / 2
+    cx += (tx - cx) * 0.11; cy += (ty - cy) * 0.11
+    const w = W / z, h = H / z
+    const left = Math.round(Math.min(Math.max(cx - w / 2, 0), W - w)), top = Math.round(Math.min(Math.max(cy - h / 2, 0), H - h))
+    const jpg = await sharp(frames[f].file).extract({ left, top, width: Math.round(w), height: Math.round(h) })
+      .resize(OUT.width, OUT.height, { kernel: 'lanczos3' }).jpeg({ quality: 92 }).toBuffer()
+    if (k === Math.round(FPS * 0.5)) fs.writeFileSync(path.join(out, `${set}.jpg`), jpg)
+    if (!ff.stdin.write(jpg)) await new Promise((r) => ff.stdin.once('drain', r))
+  }
+  ff.stdin.end()
+  await done
+  fs.rmSync(path.dirname(frames[0].file), { recursive: true, force: true })
 }
 
 const browser = await chromium.launch()
