@@ -260,7 +260,8 @@ async function film(browser, lang, mode) {
   // The camera's notes: where the mouse is, and how close to be (zoom 1 = the whole window).
   const mouse = [{ t: 0, x: VIEW.width / 2, y: VIEW.height / 2 }]
   const shots = []   // { t, z, until }: the latest that still holds wins; none = the whole window
-  const closeUp = (z, seconds) => { const t = clock(); shots.push({ t, z, until: t + seconds }) }
+  // A steady view: the whole window all the time, no zooming in or out.
+  const closeUp = () => {}
   const wide = (seconds = 1.5) => closeUp(1, seconds)
   // What the hand does, as times on the clock (a point, or a stretch while typing): the film keeps
   // these at their pace and shortens the waits between them.
