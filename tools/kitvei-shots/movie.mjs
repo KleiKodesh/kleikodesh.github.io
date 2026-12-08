@@ -402,12 +402,21 @@ async function film(browser, lang, mode) {
       const b = await lines.nth(i).boundingBox().catch(() => null)
       if (b && b.y > 120 && b.y < VIEW.height * 0.6 && b.width > 200) { line = lines.nth(i); break }
     }
-    await point(line, { fx: 0.55, fy: 0.25, timeout: 5000 }).catch(async () => { await glide(VIEW.width * 0.45, VIEW.height * 0.4) })
-    await sleep(300)
-    closeUp(1.33, 6)
-    await page.mouse.dblclick(at.x, at.y); await sleep(700)
-    await page.mouse.click(at.x, at.y, { button: 'right' }); await sleep(1800)
-    await click(page.getByText(L(lang, 'bookView', 'annotation.addNote'), { exact: true }).last(), { after: 900 })
+    // a word must be selected for "add note": try a few places on the line until the menu offers it
+    const addNote = page.getByText(L(lang, 'bookView', 'annotation.addNote'), { exact: true }).last()
+    const box = await line.boundingBox()
+    let found = false
+    for (const fx of [0.55, 0.4, 0.7, 0.25, 0.85]) {
+      const x = box ? box.x + box.width * fx : VIEW.width * 0.45, y = box ? box.y + Math.min(box.height / 2, 14) : VIEW.height * 0.4
+      await glide(x, y); await sleep(300)
+      closeUp(1.33, 6)
+      await page.mouse.dblclick(at.x, at.y); await sleep(600)
+      await page.mouse.click(at.x, at.y, { button: 'right' }); await sleep(1200)
+      if (await addNote.isVisible().catch(() => false)) { found = true; break }
+      await page.keyboard.press('Escape'); await sleep(300)
+    }
+    if (!found) throw new Error('no add-note in the menu')
+    await click(addNote, { after: 900 })
     await type(lang === 'he' ? 'לעיין ברמב״ן כאן, ובמה שהקשה על רש״י.' : 'See the Ramban here, and his question on Rashi.', 55)
     await sleep(1500)
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await sleep(800)
