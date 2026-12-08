@@ -316,6 +316,30 @@ async function film(browser, lang, mode) {
     if (cutFrom) await resume()
   }
 
+  // 0. Opening: a plain desktop with the program's icon; a double click starts it and it loads.
+  await scene('home', async () => {
+    cut()
+    await page.goto('about:blank')
+    await page.setContent(`<html dir="${lang === 'he' ? 'rtl' : 'ltr'}"><body style="margin:0;height:100vh;background:${mode === 'dark' ? 'linear-gradient(135deg,#0e1a2b,#1d3354)' : 'linear-gradient(135deg,#3a6ea5,#8fb8de)'};font-family:Segoe UI,Arial,sans-serif">
+      <div id="app-icon" style="position:absolute;top:70px;${lang === 'he' ? 'right' : 'left'}:60px;width:150px;text-align:center;color:#fff;font-size:22px;text-shadow:0 1px 3px #0008;padding:12px;border-radius:8px">
+        <img src="${url}/favicon.ico" onerror="this.replaceWith(Object.assign(document.createElement('div'),{textContent:'📚',style:'font-size:72px'}))" style="width:80px;height:80px;display:block;margin:0 auto 8px">
+        ${lang === 'he' ? 'כתבי הקודש' : 'Kitvei Hakodesh'}</div>
+      <div style="position:absolute;bottom:0;left:0;right:0;height:56px;background:#0009"></div></body></html>`)
+    await sleep(400)
+    await resume()
+    await sleep(900)
+    const icon = page.locator('#app-icon')
+    await point(icon)
+    await icon.evaluate((n) => { n.style.background = '#fff3' })
+    closeUp(1.3, 1.5); act()
+    await page.mouse.dblclick(at.x, at.y)
+    await sleep(500)
+    await page.goto(url, { waitUntil: 'commit' })
+    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90, maxWidth: VIEW.width * SCALE, maxHeight: VIEW.height * SCALE, everyNthFrame: 1 }).catch(() => {})
+    await page.waitForSelector('.nav-sidebar .nav-btn', { timeout: 120_000 })
+    await sleep(1500)
+  })
+
   // 1. Home: the start page with its destinations.
   await scene('home', async () => {
     await sleep(1500)
