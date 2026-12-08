@@ -395,27 +395,36 @@ async function film(browser, lang, mode) {
 
   // 7. Highlights and notes.
   await scene('book-note', async () => {
-    // a line in view: the first whose top is inside the window
-    const lines = page.locator('.reading-column-line')
-    let line = lines.nth(3)
-    for (let i = 0; i < Math.min(await lines.count(), 40); i++) {
-      const b = await lines.nth(i).boundingBox().catch(() => null)
-      if (b && b.y > 120 && b.y < VIEW.height * 0.6 && b.width > 200) { line = lines.nth(i); break }
-    }
-    // a word must be selected for "add note": try a few places on the line until the menu offers it
+    // words in view: the middle of real words on lines inside the window (measured in the page)
+    const words = await page.evaluate((H) => {
+      const out = []
+      for (const line of document.querySelectorAll('.reading-column-line')) {
+        const r = line.getBoundingClientRect()
+        if (r.top < 160 || r.bottom > H * 0.7 || r.width < 200) continue
+        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT)
+        for (let n; (n = walker.nextNode());) {
+          const m = [...n.data.matchAll(/[\u05D0-\u05EA\u0591-\u05C7a-zA-Z]{3,}/g)]
+          for (const w of m.slice(1, 3)) {
+            const range = document.createRange(); range.setStart(n, w.index + 1); range.setEnd(n, w.index + 2)
+            const q = range.getBoundingClientRect()
+            if (q.width && q.top > 160) out.push({ x: q.left + q.width / 2, y: q.top + q.height / 2 })
+          }
+          if (out.length >= 6) return out
+        }
+      }
+      return out
+    }, VIEW.height)
     const addNote = page.getByText(L(lang, 'bookView', 'annotation.addNote'), { exact: true }).last()
-    const box = await line.boundingBox()
     let found = false
-    for (const fx of [0.55, 0.4, 0.7, 0.25, 0.85]) {
-      const x = box ? box.x + box.width * fx : VIEW.width * 0.45, y = box ? box.y + Math.min(box.height / 2, 14) : VIEW.height * 0.4
-      await glide(x, y); await sleep(300)
+    for (const w of words) {
+      await glide(w.x, w.y); await sleep(300)
       closeUp(1.33, 6)
-      await page.mouse.dblclick(at.x, at.y); await sleep(600)
-      await page.mouse.click(at.x, at.y, { button: 'right' }); await sleep(1200)
+      await page.mouse.dblclick(w.x, w.y); await sleep(600)
+      await page.mouse.click(w.x, w.y, { button: 'right' }); await sleep(1200)
       if (await addNote.isVisible().catch(() => false)) { found = true; break }
       await page.keyboard.press('Escape'); await sleep(300)
     }
-    if (!found) throw new Error('no add-note in the menu')
+    if (!found) throw new Error(`no add-note in the menu (${words.length} words, selection "${await page.evaluate(() => String(getSelection()).slice(0, 20))}", menus ${await page.evaluate(() => [...document.querySelectorAll('[role=menu],.context-menu')].map((m) => m.textContent.slice(0, 40)).join('|'))})`)
     await click(addNote, { after: 900 })
     await type(lang === 'he' ? 'לעיין ברמב״ן כאן, ובמה שהקשה על רש״י.' : 'See the Ramban here, and his question on Rashi.', 55)
     await sleep(1500)
