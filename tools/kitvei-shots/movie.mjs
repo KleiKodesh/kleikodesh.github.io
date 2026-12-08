@@ -36,7 +36,7 @@ const SCALE = 1
 const APP_ZOOM = 1.875
 const OUT = { width: 1440, height: 900 }
 const FPS = 30
-const STILL_MAX = 1.1   // seconds: a still screen is held no longer than this (camera moves aside)
+const STILL_MAX = 1.6   // seconds: between two things the hand does, the film waits no longer than this
 
 fs.mkdirSync(out, { recursive: true })
 const logFile = path.join(out, 'log.txt')
@@ -262,6 +262,10 @@ async function film(browser, lang, mode) {
   const shots = []   // { t, z, until }: the latest that still holds wins; none = the whole window
   const closeUp = (z, seconds) => { const t = clock(); shots.push({ t, z, until: t + seconds }) }
   const wide = (seconds = 1.5) => closeUp(1, seconds)
+  // What the hand does, as times on the clock (a point, or a stretch while typing): the film keeps
+  // these at their pace and shortens the waits between them.
+  const busy = []
+  const act = (seconds = 0) => { const t = clock(); busy.push([t, t + seconds]) }
 
   // ---- a person at the mouse
   let at = { x: VIEW.width / 2, y: VIEW.height / 2 }
@@ -273,6 +277,7 @@ async function film(browser, lang, mode) {
       const p = { x: at.x + (x - at.x) * e, y: at.y + (y - at.y) * e }
       await page.mouse.move(p.x, p.y)
       mouse.push({ t: clock(), ...p })
+      act()
       await sleep(14)
     }
     at = { x, y }
@@ -288,6 +293,7 @@ async function film(browser, lang, mode) {
   const click = async (loc, o = {}) => {
     await point(loc, o)
     if (o.zoom !== 0) closeUp(o.zoom ?? 1.3, o.hold ?? 1.8)
+    act(1)
     await sleep(220)
     await page.mouse.click(at.x, at.y, { button: o.button ?? 'left', clickCount: o.clickCount ?? 1 })
     await sleep(o.after ?? 600)
@@ -295,15 +301,17 @@ async function film(browser, lang, mode) {
   // Typing: the camera comes close to the field (the mouse rests on it) for the words and a moment after.
   const type = async (text, delay = 75) => {
     closeUp(1.33, (text.length * delay) / 1000 + 1.6)
+    act((text.length * delay) / 1000 + 0.8)
     await page.keyboard.type(text, { delay }); await sleep(400)
   }
   // Scrolling shows the page: the camera stands back.
-  const wheel = async (dy, pause) => { wide(pause / 1000 + 0.6); await page.mouse.wheel(0, dy); await sleep(pause) }
+  const wheel = async (dy, pause) => { wide(pause / 1000 + 0.6); act(0.8); await page.mouse.wheel(0, dy); await sleep(pause) }
   const rail = (key) => page.locator(`.nav-sidebar .nav-btn[title^="${L(lang, 'layout', `nav.${key}.label`)}"]`).first()
   const drift = async () => { await glide(at.x + 60, at.y + 30); await sleep(300) }
   const scene = async (shot, fn) => {
     chapter(shot)
     wide(0.4)
+    act()
     try { await fn() } catch (e) { log(`  FAIL ${shot}: ${e.message.split('\n')[0]}`) }
     if (cutFrom) await resume()
   }
@@ -560,7 +568,7 @@ async function film(browser, lang, mode) {
   await sleep(500)
   await context.close()
   if (frames.length < 2) throw new Error('no frames')
-  await render(set, frames.filter((f) => f.t >= 0), chapters, mouse, shots, end)
+  await render(set, frames.filter((f) => f.t >= 0), chapters, mouse, shots, busy, end)
   log(`  movie ${set}: ${frames.length} frames, ${end.toFixed(0)} s, ${chapters.length} chapters`)
 }
 
@@ -569,16 +577,19 @@ async function film(browser, lang, mode) {
  * hand is busy (a click, typing) and stands back to show a page; it moves smoothly, like a hand
  * on a camera, never in jumps. Time where the screen stands still is shortened to STILL_MAX.
  */
-async function render(set, frames, chapters, mouse, shots, end) {
+async function render(set, frames, chapters, mouse, shots, busy, end) {
   const { default: sharp } = await import('sharp')
-  // Recorded time -> film time: every still stretch longer than STILL_MAX is shortened.
+  // Recorded time -> film time: every wait longer than STILL_MAX between two things the hand
+  // does is shortened to STILL_MAX (what happens on screen meanwhile plays faster).
+  const spans = [[0, 0], ...busy.map(([a, b]) => [Math.max(0, a), Math.min(b, end)]), [end, end]].sort((x, y) => x[0] - y[0])
   const src = [0], dst = [0]
-  const times = [...frames.map((f) => f.t), end]
-  for (let i = 0; i + 1 < times.length; i++) {
-    const a = Math.max(times[i], 0), b = times[i + 1]
-    if (b <= a) continue
-    const last = dst.at(-1) + (a - src.at(-1))
-    src.push(a, b); dst.push(last, last + Math.min(b - a, STILL_MAX))
+  let reach = 0
+  for (const [a, b] of spans) {
+    if (a > reach) {   // a wait from reach to a
+      const last = dst.at(-1) + (reach - src.at(-1))
+      src.push(reach, a); dst.push(last, last + Math.min(a - reach, STILL_MAX))
+    }
+    reach = Math.max(reach, b)
   }
   const toFilm = (t) => {
     let i = 1
@@ -610,7 +621,7 @@ async function render(set, frames, chapters, mouse, shots, end) {
   const W = VIEW.width, H = VIEW.height
   const ff = spawn(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-',
     '-vf', 'scale=in_range=pc:out_range=tv,format=yuv420p', '-color_range', 'tv',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-movflags', '+faststart', path.join(out, `${set}.mp4`)], { stdio: ['pipe', 'inherit', 'inherit'] })
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '28', '-tune', 'animation', '-movflags', '+faststart', path.join(out, `${set}.mp4`)], { stdio: ['pipe', 'inherit', 'inherit'] })
   const done = new Promise((resolve, reject) => ff.on('close', (c) => (c === 0 ? resolve() : reject(new Error(`ffmpeg ${c}`)))))
   let z = 1, cx = W / 2, cy = H / 2, f = 0
   const n = Math.ceil(length * FPS)
