@@ -118,6 +118,10 @@ if (mainDownload) {
     video.playsInline = true;
     video.loop = true;
     video.preload = 'auto';
+    // The film is recorded at a person's pace; on the page it runs faster (SPEED x).
+    const SPEED = 1.75;
+    video.defaultPlaybackRate = SPEED;
+    video.playbackRate = SPEED;
     video.setAttribute('aria-hidden', 'true');
     const playButton = document.createElement('button');
     playButton.type = 'button';
@@ -207,6 +211,7 @@ if (mainDownload) {
         video.poster = base + '.jpg';
         video.src = base + '.mp4';
         await ready;
+        video.playbackRate = SPEED;
         chapters = list;
         buildDots();
         current = -1;
