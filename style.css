@@ -367,6 +367,10 @@ img { display: block; max-width: 100%; }
 .parts span { color: var(--muted); font-size: 13px; line-height: 1.3; }
 /* Kitvei Hakodesh: its icon beside the name, the Otzaria icon right under it, beside the sentence. */
 .parts .has-two-icons { row-gap: 3px; }
+/* Main page: two entries on the first row, Kitvei Hakodesh on a row of its own. */
+.parts--rows { display: grid; grid-template-columns: auto auto; justify-content: start; }
+.parts--rows .has-two-icons { grid-column: 1 / -1; justify-self: start; }
+@media (max-width: 900px) { .parts--rows { justify-content: center; } .parts--rows .has-two-icons { justify-self: center; } }
 .parts .has-two-icons img { grid-row: auto; width: 22px; height: 22px; justify-self: center; }
 
 @media (max-width: 900px) {
