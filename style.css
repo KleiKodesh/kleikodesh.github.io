@@ -491,13 +491,18 @@ body { padding-bottom: 40px; } /* the strip never covers the footer */
 .footer__hint { margin: 6px 0 0; max-width: 240px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 
 /* Star request: a pulsing button in the bottom corner, above the quotes strip. */
-.star-button { position: fixed; right: 16px; bottom: 56px; z-index: 50; padding: 10px 20px; border-radius: 18px; background: var(--accent); color: var(--bg); font-size: 14px; line-height: 1.45; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+.star-button { position: fixed; right: 16px; bottom: 56px; z-index: 50; padding: 6px 12px; border-radius: 12px; background: var(--accent); color: var(--bg); font-size: 12px; line-height: 1.4; text-align: center; animation: star-float-in 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 1.5s both; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .star-button:hover { text-decoration: none; filter: brightness(1.08); }
 /* The pulse: a ring that grows out of the button and fades; rests on hover. */
-.star-button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--accent); pointer-events: none; animation: star-pulse 2s ease-out infinite; }
+.star-button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--accent); pointer-events: none; animation: star-pulse 2s ease-out 2.4s infinite backwards; }
 .star-button:hover::after, .star-button:focus-visible::after { animation: none; }
+/* Arrival: floats in from the right edge a moment after the page opens. */
+@keyframes star-float-in {
+  from { opacity: 0; transform: translateX(calc(100% + 24px)); }
+  to   { opacity: 1; transform: none; }
+}
 @keyframes star-pulse {
   from { opacity: 0.9; transform: none; }
   70%, to { opacity: 0; transform: scale(1.1, 1.35); }
 }
-@media (prefers-reduced-motion: reduce) { .star-button::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .star-button, .star-button::after { animation: none; } }
