@@ -491,7 +491,7 @@ body { padding-bottom: 40px; } /* the strip never covers the footer */
 .footer__hint { margin: 6px 0 0; max-width: 240px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 
 /* Star request: a pulsing button in the bottom corner, above the quotes strip. */
-.star-button { position: fixed; left: 16px; bottom: 56px; z-index: 50; padding: 10px 20px; border-radius: 18px; background: var(--accent); color: var(--bg); font-size: 14px; line-height: 1.45; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+.star-button { position: fixed; right: 16px; bottom: 56px; z-index: 50; padding: 10px 20px; border-radius: 18px; background: var(--accent); color: var(--bg); font-size: 14px; line-height: 1.45; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 .star-button:hover { text-decoration: none; filter: brightness(1.08); }
 /* The pulse: a ring that grows out of the button and fades; rests on hover. */
 .star-button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--accent); pointer-events: none; animation: star-pulse 2s ease-out infinite; }
