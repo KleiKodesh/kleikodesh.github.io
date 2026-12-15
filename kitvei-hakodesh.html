@@ -44,10 +44,6 @@
         if (theme === "dark" || (!theme && matchMedia("(prefers-color-scheme: dark)").matches))
           document.documentElement.classList.add("dark");
         var lang = localStorage.getItem("lang");
-        if (!lang) {
-          var first = ((navigator.languages && navigator.languages[0]) || navigator.language || "he").toLowerCase();
-          lang = first.indexOf("he") === 0 || first.indexOf("iw") === 0 ? "he" : "en";
-        }
         if (lang === "en") {
           document.documentElement.lang = "en";
           document.documentElement.dir = "ltr";
