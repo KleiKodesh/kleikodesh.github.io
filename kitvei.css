@@ -23,3 +23,7 @@
 }
 .kitvei-page .parts { display: grid; grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .kitvei-page .parts { grid-template-columns: repeat(3, auto); justify-content: center; } }
+
+/* The "by Otzaria" line under the page title. */
+.by-otzaria { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--muted); font-size: 18px; }
+@media (max-width: 900px) { .by-otzaria { justify-content: center; margin-top: -24px; } }
