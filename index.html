@@ -79,7 +79,7 @@
         }
       } catch (e) {}
     </script>
-    <link rel="stylesheet" href="style.css?v=4" />
+    <link rel="stylesheet" href="style.css?v=5" />
   </head>
   <body>
     <header class="topbar">
@@ -266,9 +266,10 @@
       </section>
     </dialog>
 
-    <!-- Star request: a small friendly card, shown at once on every visit; ✕ hides it for
-         this visit only. -->
-    <aside class="star-popup" id="star-popup">
+    <!-- Star request: a small friendly card, shown 20 seconds into every visit; closes by
+         itself 20 seconds later (the bar counts down), or with ✕ (script.js). -->
+    <aside class="star-popup" id="star-popup" hidden>
+      <div class="star-popup__timer" aria-hidden="true"></div>
       <button type="button" class="icon-btn star-popup__close" aria-label="סגירה" data-en-aria-label="Close">✕</button>
       <b data-en="Help us get a digital signature">עזרו לנו לקבל חתימה דיגיטלית</b>
       <p data-en="We are applying for a free code-signing certificate from SignPath. They check that the project is known and in real use. Here is how you can help:">אנחנו מגישים בקשה לתעודת חתימה חינמית מ-<bdi>SignPath</bdi>. שם בודקים שהפרויקט מוכר ובשימוש אמיתי. כך אפשר לעזור:</p>
@@ -326,6 +327,6 @@
       <img data-part="tutor" data-desc="הקלדה עיוורת בעברית בצורה בוגרת וחדשנית: שלב אחר שלב, עם מקלדת וידיים על המסך. עובד גם בלי אינטרנט." data-title-en="Hebrew Touch Typing" data-desc-en="Hebrew touch typing, taught in a mature and innovative way: step by step, with an on-screen keyboard and hands. Works offline." data-shot="tutor" alt="הקלדה עיוורת בעברית" width="600" height="678" />
     </div>
 
-    <script src="script.js?v=14"></script>
+    <script src="script.js?v=15"></script>
   </body>
 </html>

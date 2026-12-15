@@ -50,7 +50,7 @@
         }
       } catch (e) {}
     </script>
-    <link rel="stylesheet" href="style.css?v=4" />
+    <link rel="stylesheet" href="style.css?v=5" />
     <link rel="stylesheet" href="kitvei.css?v=3" />
   </head>
     <body class="kitvei-page">
@@ -230,9 +230,10 @@
       </form>
     </dialog>
 
-    <!-- Star request: a small friendly card, shown at once on every visit; ✕ hides it for
-         this visit only. -->
-    <aside class="star-popup" id="star-popup">
+    <!-- Star request: a small friendly card, shown 20 seconds into every visit; closes by
+         itself 20 seconds later (the bar counts down), or with ✕ (script.js). -->
+    <aside class="star-popup" id="star-popup" hidden>
+      <div class="star-popup__timer" aria-hidden="true"></div>
       <button type="button" class="icon-btn star-popup__close" aria-label="סגירה" data-en-aria-label="Close">✕</button>
       <b data-en="Help us get a digital signature">עזרו לנו לקבל חתימה דיגיטלית</b>
       <p data-en="We are applying for a free code-signing certificate from SignPath. They check that the project is known and in real use. Here is how you can help:">אנחנו מגישים בקשה לתעודת חתימה חינמית מ-<bdi>SignPath</bdi>. שם בודקים שהפרויקט מוכר ובשימוש אמיתי. כך אפשר לעזור:</p>
@@ -301,6 +302,6 @@
       <img data-part="tools" data-shot="settings" alt="מותאם בדיוק לכם" data-title-en="Made to fit you" data-desc="ערכות נושא, גופנים, גודל טקסט, מצב בהיר וכהה, עברית ואנגלית, ועוד הגדרות רבות." data-desc-en="Themes, fonts, text size, light and dark mode, Hebrew and English, and many more settings." width="1920" height="1200" />
     </div>
 
-    <script src="script.js?v=14"></script>
+    <script src="script.js?v=15"></script>
   </body>
 </html>

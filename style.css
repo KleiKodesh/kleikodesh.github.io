@@ -489,6 +489,11 @@ body { padding-bottom: 40px; } /* the strip never covers the footer */
   padding: 16px 16px 14px; border: 1px solid var(--border, rgba(0,0,0,.12)); border-radius: 10px;
   background: var(--bg, #fff); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); }
 .star-popup[hidden] { display: none; }
+/* The countdown: the bar's own animation is the timer (script.js closes the card when it ends). */
+.star-popup__timer { position: absolute; top: 0; inset-inline: 0; height: 3px; background: var(--accent); transform-origin: left; animation: star-popup-timer 20s linear forwards; }
+[dir="rtl"] .star-popup__timer { transform-origin: right; }
+.star-popup:hover .star-popup__timer, .star-popup:focus-within .star-popup__timer, .star-popup__timer.is-paused { animation-play-state: paused; }
+@keyframes star-popup-timer { to { transform: scaleX(0); } }
 .star-popup b { display: block; font-size: 15px; margin-inline-end: 28px; }
 .star-popup ul { margin: 0 0 10px; padding-inline-start: 18px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .star-popup li { margin-bottom: 4px; }
