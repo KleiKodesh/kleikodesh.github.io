@@ -355,7 +355,7 @@ function startReel() {
 (function contactDialog() {
     const dialog = document.getElementById('contact');
     if (!dialog) return;
-    // Delegated: a language switch rebuilds links inside translated text (the star popup's).
+    // Delegated: a language switch rebuilds links inside translated text.
     document.addEventListener('click', e => {
         if (!e.target.closest('[data-open-contact]')) return;
         e.preventDefault();
@@ -409,20 +409,3 @@ function startReel() {
     setSpeed();
     new MutationObserver(setSpeed).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 })();
-
-
-// Star request: appears 20 s into every visit and closes when its countdown bar ends, or with ✕.
-const starPopup = document.getElementById('star-popup');
-if (starPopup) {
-    const timer = starPopup.querySelector('.star-popup__timer');
-    const close = () => { starPopup.hidden = true; };
-    // In a background tab both the wait and the countdown hold until the visitor is back.
-    const show = () => {
-        if (document.hidden) document.addEventListener('visibilitychange', show, { once: true });
-        else starPopup.hidden = false;
-    };
-    setTimeout(show, 20000);
-    document.addEventListener('visibilitychange', () => timer.classList.toggle('is-paused', document.hidden));
-    timer.addEventListener('animationend', close);
-    starPopup.querySelector('.star-popup__close').addEventListener('click', close);
-}

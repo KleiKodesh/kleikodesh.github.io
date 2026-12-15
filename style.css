@@ -486,32 +486,14 @@ body { padding-bottom: 40px; } /* the strip never covers the footer */
 
 .footer__hint { margin: 6px 0 0; max-width: 240px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 
-/* Star request card: bottom corner (start side), above the quotes strip. */
-.star-popup { position: fixed; left: 16px; bottom: 56px; z-index: 50; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 120px); overflow-y: auto;
-  padding: 16px 16px 14px; border: 1px solid var(--border, rgba(0,0,0,.12)); border-radius: 10px;
-  background: var(--bg, #fff); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); }
-.star-popup[hidden] { display: none; }
-/* The countdown: the bar's own animation is the timer (script.js closes the card when it ends). */
-.star-popup__timer { position: absolute; top: 0; inset-inline: 0; height: 3px; background: var(--accent); transform-origin: left; animation: star-popup-timer 20s linear forwards; }
-[dir="rtl"] .star-popup__timer { transform-origin: right; }
-.star-popup:hover .star-popup__timer, .star-popup:focus-within .star-popup__timer, .star-popup__timer.is-paused { animation-play-state: paused; }
-@keyframes star-popup-timer { to { transform: scaleX(0); } }
-.star-popup b { display: block; font-size: 15px; margin-inline-end: 28px; }
-.star-popup ul { margin: 0 0 10px; padding-inline-start: 18px; color: var(--muted); font-size: 13px; line-height: 1.5; }
-.star-popup li { margin-bottom: 4px; }
-.star-popup p { margin: 6px 0 10px; color: var(--muted); font-size: 13px; line-height: 1.5; }
-.star-popup__close { position: absolute; top: 8px; inset-inline-end: 8px; }
-.star-popup__button { display: inline-block; padding: 6px 14px; border-radius: 6px; background: var(--accent); color: var(--bg); font-size: 14px; }
-.star-popup__button:hover { text-decoration: none; filter: brightness(1.08); }
-.star-popup bdi { white-space: nowrap; }
-
-/* Arrival: rises and fades in a moment after the page appears. */
-.star-popup { animation: star-popup-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 250ms both; }
-@keyframes star-popup-in {
-  from { opacity: 0; transform: translateY(24px) scale(0.97); }
-  to   { opacity: 1; transform: none; }
+/* Star request: a pulsing button in the bottom corner, above the quotes strip. */
+.star-button { position: fixed; left: 16px; bottom: 56px; z-index: 50; padding: 10px 18px; border-radius: 999px; background: var(--accent); color: var(--bg); font-size: 15px; font-weight: 600; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+.star-button:hover { text-decoration: none; filter: brightness(1.08); }
+/* The pulse: a ring that grows out of the button and fades; rests on hover. */
+.star-button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--accent); pointer-events: none; animation: star-pulse 2s ease-out infinite; }
+.star-button:hover::after, .star-button:focus-visible::after { animation: none; }
+@keyframes star-pulse {
+  from { opacity: 0.9; transform: none; }
+  70%, to { opacity: 0; transform: scale(1.14, 1.5); }
 }
-@media (prefers-reduced-motion: reduce) { .star-popup { animation: none; } }
-@media (max-width: 600px) { .star-popup { max-height: 50vh; } }
-.star-popup { scrollbar-width: thin; }
-.star-popup li b { display: inline; font-size: inherit; margin: 0; color: var(--text); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .star-button::after { animation: none; } }
